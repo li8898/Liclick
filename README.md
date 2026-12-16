@@ -4,7 +4,7 @@
 
 LICLICK guarda las sesiones con su cliente, fecha, lugar y tipo, las ofertas contratadas, las piezas por imprimir y los envíos a impresión con sus gastos, tamaños, cantidades y catálogo de precios. Funciona por Wi-Fi local, sin internet y sin cuentas.
 
-> **Se busca desarrollador para hacer la aplicación nativa de iOS.**
+> **Se busca colaborador para la aplicación de iOS.**
 > LICLICK ya funciona en PC, Android y en el iPhone como página HTML con Documents by Readdle. Falta la aplicación nativa de iPhone (Swift), usando la de Android como referencia y conectándose solo por Wi-Fi local a la PC. Si te interesa colaborar, lee el llamamiento completo, en español y en inglés: [docs/llamamiento-cliente-iphone.md](docs/llamamiento-cliente-iphone.md).
 
 ## Plataformas
