@@ -38,13 +38,13 @@ Con `JAVA_HOME` exportado y `PATH=$JAVA_HOME/bin:$PATH`,
 5. `d8 --output build/dex build/classes.jar` (la carpeta `build/dex` debe existir antes).
 6. `(cd build/dex && zip ../liclick-unsigned.apk classes.dex)` — el dex entra en la raíz del APK.
 7. `zipalign -f 4 build/liclick-unsigned.apk build/liclick-aligned.apk`
-8. `apksigner sign --ks liclick.keystore --ks-key-alias liclick --ks-pass pass:******** --key-pass pass:******** --out ../entrega/Liclick-v1.9.27.apk build/liclick-aligned.apk`
+8. `apksigner sign --ks liclick.keystore --ks-key-alias liclick --ks-pass pass:******** --key-pass pass:******** --out ../entrega/Liclick-v1.9.29.apk build/liclick-aligned.apk`
 9. Verificar: `apksigner verify --print-certs` (SHA-256 de arriba),
    `aapt2 dump badging` (versionCode/Name) y `unzip -l` (classes.dex y
    resources.arsc en la raíz, assets dentro); el HTML de assets debe
    tener el mismo SHA-256 que el HTML del teléfono de esa versión.
 
-Versiones: v1.9.27 vc1.
+Versiones: v1.9.27 vc1, v1.9.28 vc2, v1.9.29 vc3, v1.9.30 vc4, v1.10 vc5, v1.11 vc6, v1.12 vc7, v1.13 vc8, v1.14 vc9. En la 1.9.28 el `loadUrl` de MainActivity se quedó en v1.9.27 mientras el asset era v1.9.28 y esa APK no abría la cara: al subir versión hay que cambiar las tres cosas (comentario, VERSION_APP y loadUrl) y comprobar que el asset del APK coincide con el loadUrl.
 La versión visible dentro de la aplicación sale de `VERSION_APP` en
 `MainActivity.java` y del HTML de la cara: ambas deben coincidir con el
 nombre del archivo.

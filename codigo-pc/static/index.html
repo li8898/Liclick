@@ -8,6 +8,13 @@
 <style>
   * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI','Noto Sans','Liberation Sans',Arial,sans-serif; }
   body { background:#F5F6F8; color:#1E2A3A; display:flex; min-height:100vh; }
+  /* v1.12 · La transición de página desliza el contenido 20 px desde
+     la derecha; sin recorte horizontal la página se ensanchaba un
+     instante y Windows enseñaba la barra de desplazamiento de abajo
+     al cambiar de página. «clip» recorta sin crear contenedor de
+     desplazamiento: el menú fijo y lo pegajoso siguen como estaban
+     y la animación queda exactamente igual. */
+  html, body { overflow-x:clip; }
   /* Barra lateral */
   .side { width:250px; background:#20344D; color:#fff; display:flex; flex-direction:column; padding:22px 16px; position:fixed; top:0; bottom:0; }
   .side .name { font-size:20px; font-weight:600; padding:0 8px; }
@@ -371,9 +378,9 @@
 </style>
 <style>
 /* ============================================================
-   v1.9.13 · Cara web «Signature» (la de LYSSY): cristal que
-   desenfoca de verdad el fondo de auroras, sombras suaves y todo
-   redondeado, con el acento naranja de Liclick. Dos temas —
+   v1.9.13 · Cara web «Signature» (la de LYSSY): cristal,
+   fondo plano, sombras suaves y todo redondeado, con el
+   acento naranja de Liclick. Dos temas —
    oscuro y claro — que se eligen en Configuración → Apariencia
    y se recuerdan solo en esta PC (localStorage), sin sincronizar.
    La impresión no pasa por aquí: sale en papel blanco como siempre.
@@ -391,10 +398,6 @@ html[data-tema="oscuro"]{
   --suave:#A79FD1;
   --sombra:0 22px 55px rgba(0,0,0,.50);
   --sombra-suave:0 10px 28px rgba(0,0,0,.35);
-  --aurora1:rgba(137,92,255,.24);
-  --aurora2:rgba(85,185,233,.17);
-  --aurora3:rgba(236,72,153,.13);
-  --aurora4:rgba(137,92,255,.20);
   --desplegable:#1B1E26;
   --riel:rgba(255,255,255,.10);
   --linea:rgba(255,255,255,.07);
@@ -428,10 +431,6 @@ html[data-tema="claro"]{
   --suave:#6E6790;
   --sombra:0 22px 55px rgba(74,62,130,.22);
   --sombra-suave:0 10px 28px rgba(74,62,130,.14);
-  --aurora1:rgba(137,92,255,.16);
-  --aurora2:rgba(85,185,233,.14);
-  --aurora3:rgba(236,72,153,.09);
-  --aurora4:rgba(137,92,255,.12);
   --desplegable:#FFFFFF;
   --riel:rgba(90,70,160,.14);
   --linea:rgba(90,70,160,.12);
@@ -453,12 +452,7 @@ html[data-tema="claro"]{
   --mia-texto:#075985;
 }
 body{
-  background:
-    radial-gradient(720px 480px at 12% -6%, var(--aurora1), transparent 62%),
-    radial-gradient(820px 560px at 96% 8%, var(--aurora2), transparent 60%),
-    radial-gradient(700px 520px at 55% 112%, var(--aurora3), transparent 60%),
-    radial-gradient(950px 430px at 50% 112%, var(--aurora4), transparent 66%),
-    var(--fondo) !important;
+  background:var(--fondo) !important;
   background-attachment: fixed !important;
   color:var(--texto) !important;
   transition: background .35s ease, color .35s ease;
@@ -481,13 +475,34 @@ body{
 .mi{ color:var(--suave); border:1px solid transparent; border-radius:14px; }
 .mi:hover{ background:var(--tarjeta2); color:var(--texto); }
 .mi.active{
-  background:color-mix(in srgb, var(--acento) 24%, transparent);
-  border:1px solid color-mix(in srgb, var(--acento) 38%, transparent);
+  background:transparent;
+  border:1px solid transparent;
   color:#fff;
-  box-shadow:0 6px 18px rgba(0,0,0,.20);
+  box-shadow:none;
 }
+.mi.active:hover{ background:transparent; }
 html[data-tema="claro"] .mi.active,
 html[data-tema="claro"] .cfg-index .it.on{ color:var(--texto); }
+/* v1.10 · Botón de tema siempre arriba, en la barra lateral (maqueta
+   «modo claro» aprobada): píldora con orbe (sol ámbar en oscuro, luna
+   violeta en claro) + etiqueta con la acción a la que cambia. */
+.btn-tema-pc{ display:flex; align-items:center; gap:10px; min-height:46px; padding:8px 16px 8px 10px; border-radius:999px; background:var(--tarjeta); border:1px solid var(--borde); color:var(--texto); font-size:14px; font-weight:800; cursor:pointer; margin:16px 4px 0; text-align:left; box-shadow:var(--sombra-suave); }
+.btn-tema-pc:active{ transform:scale(.96); }
+.btn-tema-pc .tema-orbe{ width:30px; height:30px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; flex:none; background:rgba(245,185,63,.15); }
+.btn-tema-pc .tema-orbe svg{ width:18px; height:18px; }
+html[data-tema="claro"] .btn-tema-pc .tema-orbe{ background:rgba(124,77,196,.10); }
+html[data-tema="oscuro"] .btn-tema-pc .tema-orbe .luna{ display:none; }
+html[data-tema="claro"] .btn-tema-pc .tema-orbe .sol{ display:none; }
+/* v1.10 · Revelado circular del tema (View Transitions API + respaldo). */
+::view-transition-old(root), ::view-transition-new(root){ animation:none; mix-blend-mode:normal; }
+::view-transition-old(root){ z-index:1; }
+::view-transition-new(root){ z-index:2147483646; }
+.theme-wipe{ position:fixed; inset:0; z-index:999; pointer-events:none; }
+/* v1.10 · Píldora del menú lateral: copia el botón activo con rebote. */
+.menu{ position:relative; }
+#pildoraMenuPC{ position:absolute; left:0; top:0; z-index:0; pointer-events:none; border-radius:14px; background:color-mix(in srgb, var(--acento) 24%, transparent); border:1px solid color-mix(in srgb, var(--acento) 38%, transparent); box-shadow:0 6px 18px rgba(0,0,0,.20); transition:transform .58s cubic-bezier(.3,1.45,.4,1), width .58s cubic-bezier(.3,1.45,.4,1), height .58s cubic-bezier(.3,1.45,.4,1), background-color .45s ease, border-color .45s ease; }
+#pildoraMenuPC.sin-anim{ transition:none !important; }
+.menu .mi{ position:relative; z-index:1; }
 .syncbox{ background:var(--tarjeta); border-color:var(--borde); color:var(--suave); }
 .syncbox b{ color:var(--texto); }
 .h1{ color:var(--texto) !important; }
@@ -739,11 +754,7 @@ tr.pasada td{ background:var(--pasada-fondo) !important; }
 }
 /* Acceso de usuarios con la misma cara */
 #acceso-pc{
-  background:
-    radial-gradient(720px 480px at 12% -6%, var(--aurora1), transparent 62%),
-    radial-gradient(820px 560px at 96% 8%, var(--aurora2), transparent 60%),
-    radial-gradient(700px 520px at 55% 112%, var(--aurora3), transparent 60%),
-    var(--fondo) !important;
+  background:var(--fondo) !important;
 }
 #acceso-pc > div{
   background:var(--panel) !important;
@@ -827,10 +838,134 @@ html[data-tema="claro"] .side{ background:#FFFFFF !important; }
 .timp-x{ flex:none; width:30px; height:30px; margin:-4px -6px 0 0; display:flex; align-items:center; justify-content:center; background:none; border:0; color:#C9D2DE; cursor:pointer; }
 .timp-btn{ width:100%; margin-top:11px; padding:9px 14px; border:0; border-radius:10px; background:var(--acento); color:#fff; font-size:14px; font-weight:600; cursor:pointer; }
 .timp-prog{ position:absolute; left:0; bottom:0; height:3px; background:var(--acento); width:100%; }
+/* Presupuesto de impresión (v1.9.28) — estilos del módulo, PC */
+.dhead { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+.dhead h2 { font-size: 22px; font-weight: 700; color: var(--texto); margin: 0; }
+.dsub { font-size: 14px; color: var(--tenue); line-height: 1.55; margin: 4px 0 0; max-width: 640px; }
+.dpildoras { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.dpildora { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border: 1.5px solid var(--borde); border-radius: 999px; background: var(--tarjeta); font-size: 14px; font-weight: 700; color: var(--texto); }
+.dpildora .det { font-size: 10px; color: var(--tenue); text-transform: uppercase; }
+.dpildora select { border: 0; background: transparent; font-size: 14px; font-weight: 700; color: var(--texto); cursor: pointer; }
+.dpildora select:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.dpildora select option { color: #111; }
+.dpildora .chev { width: 28px; height: 28px; border: 1.5px solid var(--borde); border-radius: 50%; background: var(--tarjeta); color: var(--texto); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.dpildora .chev svg { width: 16px; height: 16px; }
+.dpildora button { border: 0; background: transparent; font: inherit; font-weight: 700; color: var(--texto); cursor: pointer; padding: 0; }
+.dpildora button:hover { color: var(--acento); }
+.dseg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--riel); }
+.dseg button { padding: 4px 10px; border-radius: 999px; font-size: 13px; color: var(--tenue); }
+.dseg button:hover { color: var(--texto); }
+.dseg button.on { background: var(--acento); color: #fff; }
+.dseg button.on:hover { color: #fff; }
+.dpildora .dgear { width: 28px; height: 28px; border-radius: 50%; font-size: 15px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+.dresumen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; }
+.dres { background: var(--tarjeta); border: 1.5px solid var(--borde); border-radius: 16px; padding: 8px 14px; }
+.dres .l { font-size: 12px; font-weight: 600; color: var(--tenue); text-transform: uppercase; letter-spacing: .5px; }
+.dres .v { font-size: 19px; font-weight: 700; color: var(--texto); margin-top: 0; font-variant-numeric: tabular-nums; line-height: 1.35; }
+.dres .v.verde { color: var(--acento-boton); }
+.dgrupo { margin-top: 8px; }
+.dgrupo h2 { font-size: 17px; font-weight: 700; color: var(--texto); margin: 0 0 6px; }
+.dgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.dtarjeta { position: relative; display: flex; flex-direction: column; background: var(--tarjeta); border: 1.5px solid var(--borde); border-radius: 20px; padding: 7px 12px; cursor: pointer; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
+.dtarjeta:hover { border-color: var(--acento); }
+.dtarjeta.todo { border: 2px solid #DC2626; background: linear-gradient(160deg, rgba(220, 38, 38, .08), var(--tarjeta) 55%); }
+.dtarjeta.todo:hover { border-color: #B91C1C; }
+.dtarjeta.marcada { border: 2px solid var(--acento); box-shadow: 0 0 0 3px rgba(22, 163, 74, .18); }
+.dtarjeta.vacia { opacity: .75; }
+.dtarjeta.dvolteando { animation: dcardflip .42s ease-in both; }
+@keyframes dcardflip { from { transform: rotateY(0) scale(1); opacity: 1; } to { transform: rotateY(88deg) scale(1.1); opacity: .35; } }
+.dcirculo { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--borde); background: var(--tarjeta); color: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+.dcirculo svg { width: 16px; height: 16px; }
+.dcirculo.on { background: var(--acento); border-color: var(--acento); color: #fff; }
+.dmes { display: block; font-size: 17px; font-weight: 700; color: var(--texto); padding-right: 36px; }
+.dses { display: block; font-size: 13px; font-weight: 600; color: var(--tenue); margin-top: 0; }
+.dfila { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--tenue); margin-top: 4px; }
+.dfila b { color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.dfalta { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 600; color: var(--texto); border-top: 1px solid var(--borde); margin-top: 6px; padding-top: 6px; }
+.dfalta b { font-size: 17px; font-variant-numeric: tabular-nums; text-align: right; }
+.dfalta b.verde { color: var(--acento-boton); }
+.dfalta b.rojo { color: #B91C1C; }
+.dbar { height: 8px; background: var(--riel); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+.dfill { display: block; height: 100%; background: var(--acento); border-radius: 999px; }
+.dfill.rojo { background: #DC2626; }
+.dchip { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+.dchip.ambar { background: rgba(217, 119, 6, .14); color: #B45309; }
+.dchip.verde { background: rgba(22, 163, 74, .14); color: var(--acento-boton); }
+.dchip.rojo { background: rgba(220, 38, 38, .12); color: #B91C1C; }
+.dchip.gris { background: rgba(100, 116, 139, .14); color: #64748B; }
+.dpie { display: block; font-size: 13px; font-weight: 600; color: var(--tenue); margin-top: 6px; }
+.dsuma { border: 1.5px dashed var(--borde); border-radius: 16px; padding: 8px 14px; margin-top: 8px; font-size: 14px; color: var(--tenue); line-height: 1.55; }
+.dsuma.on { border: 1.5px solid var(--acento); background: rgba(22, 163, 74, .07); color: var(--texto); }
+.dsuma .gt { font-size: 19px; font-weight: 700; color: var(--acento-boton); font-variant-numeric: tabular-nums; }
+.dover { position: fixed; inset: 0; z-index: 100; background: var(--velo); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); overflow-y: auto; padding: 24px 16px 40px; perspective: 1400px; }
+.dhoja { max-width: 880px; margin: 0 auto; background: var(--tarjeta); border-radius: 26px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); padding: 20px 18px 22px; }
+.dhoja.danimar { animation: dflipin .55s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes dflipin { from { opacity: 0; transform: perspective(1400px) rotateY(-72deg) scale(.62); } 60% { transform: perspective(1400px) rotateY(8deg) scale(1.02); } to { opacity: 1; transform: perspective(1400px) rotateY(0) scale(1); } }
+.dsesion { background: var(--tarjeta); border: 1.5px solid var(--borde); border-radius: 16px; padding: 12px 14px; margin-top: 10px; }
+.dsesion.todo { border-color: #DC2626; }
+.dsesion h3 { font-size: 16px; font-weight: 700; color: var(--texto); margin: 0; }
+/* v1.11 · Color del encabezado de cada sesión en el detalle (paleta fija que rota por orden; no usa los colores con significado: verde pagado, rojo todo pagado, ámbar pendiente). */
+.dsesion { overflow: hidden; }
+.dses-head { margin: -12px -14px 12px; padding: 12px 14px 10px; background: var(--st, transparent); border-bottom: 1px solid var(--borde); }
+.dsesion h3 { color: var(--sc, var(--texto)); }
+.dc0 { --sc: #1D4ED8; --st: rgba(37, 99, 235, .12); }
+.dc1 { --sc: #6D28D9; --st: rgba(124, 58, 237, .12); }
+.dc2 { --sc: #0F766E; --st: rgba(13, 148, 136, .12); }
+.dc3 { --sc: #BE185D; --st: rgba(219, 39, 119, .12); }
+.dc4 { --sc: #334155; --st: rgba(71, 85, 105, .12); }
+html[data-tema="oscuro"] .dc0 { --sc: #60A5FA; --st: rgba(96, 165, 250, .18); }
+html[data-tema="oscuro"] .dc1 { --sc: #A78BFA; --st: rgba(167, 139, 250, .18); }
+html[data-tema="oscuro"] .dc2 { --sc: #2DD4BF; --st: rgba(45, 212, 191, .18); }
+html[data-tema="oscuro"] .dc3 { --sc: #F472B6; --st: rgba(244, 114, 182, .18); }
+html[data-tema="oscuro"] .dc4 { --sc: #94A3B8; --st: rgba(148, 163, 184, .18); }
+
+.dmeta { font-size: 13px; color: var(--tenue); margin-top: 2px; }
+.dpieza { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 14px; border-top: 1px solid var(--borde); }
+.dpz-nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dpz-cant { color: var(--tenue); font-weight: 600; white-space: nowrap; }
+.dpz-sub { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dpz-btn { flex: none; display: inline-flex; align-items: center; gap: 5px; border: 1.5px solid var(--borde); background: var(--tarjeta); color: var(--texto); border-radius: 999px; padding: 6px 11px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.dpz-btn svg { width: 13px; height: 13px; }
+.dpz-btn.on { background: var(--acento); border-color: var(--acento); color: #fff; }
+.dpz-btn:disabled { opacity: .55; cursor: default; }
+.dcontrato { margin-top: 10px; border: 0; background: var(--acento); color: #fff; border-radius: 999px; padding: 9px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.dcontrato:disabled { background: var(--borde); color: var(--tenue); cursor: default; }
+.dbtn-mes { margin-top: 12px; border: 1.5px solid var(--acento); background: transparent; color: var(--acento); border-radius: 999px; padding: 9px 14px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.dbtn-mes:disabled { border-color: var(--borde); color: var(--tenue); cursor: default; }
+.denvio { display: flex; align-items: center; gap: 8px; background: var(--tarjeta2); border-radius: 12px; padding: 9px 11px; margin-top: 10px; font-size: 14px; }
+.denvio b { flex: none; }
+.denvio span { flex: 1; min-width: 0; }
+.daviso { background: rgba(220, 38, 38, .08); border: 1px solid rgba(220, 38, 38, .25); color: #B91C1C; border-radius: 12px; padding: 9px 11px; font-size: 13px; font-weight: 600; margin-top: 10px; line-height: 1.5; }
+.dvacio { border: 1.5px dashed var(--borde); border-radius: 16px; padding: 16px; text-align: center; color: var(--tenue); font-size: 14px; margin-top: 10px; }
+[data-tema="oscuro"] .dchip.ambar { color: #FBBF24; }
+[data-tema="oscuro"] .dchip.verde { color: #4ADE80; }
+[data-tema="oscuro"] .dchip.rojo { color: #F87171; }
+[data-tema="oscuro"] .dchip.gris { color: #94A3B8; }
+[data-tema="oscuro"] .dres .v.verde, [data-tema="oscuro"] .dfalta b.verde, [data-tema="oscuro"] .dsuma .gt { color: #4ADE80; }
+[data-tema="oscuro"] .dfalta b.rojo, [data-tema="oscuro"] .daviso { color: #FCA5A5; }
+@media (max-width: 1200px) {
+  .dgrid { grid-template-columns: repeat(2, 1fr); }
+  .dresumen { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 700px) {
+  .dgrid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dhoja.danimar, .dtarjeta.dvolteando { animation: none !important; }
+}
 @media (prefers-reduced-motion: reduce){
   #toast-impresion-pc.visible, #toast-impresion-pc.saliendo{ animation:none !important; }
   #toast-impresion-pc .timp-prog{ transition:none !important; }
 }
+
+/* v1.12 · Nombre junto al número, asa de piezas y moneda del salario. */
+.telrowpc .f-tel-nombre{ flex:0 1 36%; }
+.telrowpc .f-tel{ flex:1 1 auto; }
+.pz-asa-pc{ flex:none; width:26px; height:38px; display:flex; align-items:center; justify-content:center; color:var(--suave); cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; border-radius:8px; }
+.pz-asa-pc:hover{ background:var(--tarjeta2); color:var(--tenue); }
+.pz-asa-pc:active{ cursor:grabbing; }
+.pzrow.arrastrando{ background:var(--tarjeta2); border-radius:12px; box-shadow:0 10px 26px rgba(0,0,0,.22); }
+.ptmoneda{ padding:8px; border:1.5px solid #D8DEE8; border-radius:10px; font-size:14px; font-weight:700; color:var(--texto); background:var(--tarjeta); }
 </style>
 
 </head>
@@ -838,14 +973,17 @@ html[data-tema="claro"] .side{ background:#FFFFFF !important; }
   <div class="side">
     <div style="display:flex;align-items:center;gap:10px"><svg width="34" height="34" viewBox="0 0 200 200" aria-hidden="true"><rect width="200" height="200" rx="46" fill="#20344D"/><rect x="52" y="26" width="30" height="12" rx="6" fill="#EA580C"/><circle cx="96" cy="112" r="46" fill="none" stroke="#FFFFFF" stroke-width="11"/><circle cx="96" cy="112" r="15" fill="#EA580C"/><g stroke="#EA580C" stroke-width="9" stroke-linecap="round"><line x1="140" y1="52" x2="150" y2="38"/><line x1="156" y1="72" x2="172" y2="66"/><line x1="158" y1="96" x2="174" y2="96"/></g></svg><div class="name" id="app-nombre">Li<span style="color:#EA580C">click</span></div></div>
     <div class="sub" id="app-fotografo">Fotógrafo</div>
+    <button type="button" id="btn-tema-pc" class="btn-tema-pc" onclick="cambiarTemaPC(this)" aria-label="Cambiar entre modo oscuro y modo claro"><span class="tema-orbe"><svg class="sol" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f5b93f" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="luna" width="18" height="18" viewBox="0 0 24 24" fill="#7c4dc4" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg></span><span class="tema-txt">Modo claro</span></button>
     <label class="sel" for="sel-estudio">Estudio</label>
     <select id="sel-estudio"></select>
     <div class="menu">
+      <div id="pildoraMenuPC" aria-hidden="true"></div>
       <button title="Ir al Panel" class="mi" data-vista="panel">Panel</button>
       <button title="Ir a Sesiones" class="mi" data-vista="sesiones">Sesiones</button>
       <button title="Ir a Edición" class="mi" data-vista="edicion">Edición</button>
       <button title="Ir a Revisión" class="mi" data-vista="revision">Revisión</button>
       <button title="Ir a Impresión" class="mi" data-vista="impresion">Impresión</button>
+      <button title="Ir a Presupuesto de impresión" class="mi" data-vista="dinero">Presupuesto de impresión</button>
       <button title="Ir al Cierre del mes" class="mi" data-vista="cierre">Cierre del mes</button>
       <button title="Ir a Actividad" class="mi" data-vista="actividad">Actividad</button>
       <button title="Ir a Configuración" class="mi" data-vista="config">Configuración</button>
@@ -1097,8 +1235,14 @@ function copiarDireccionPC(btn) {
     navigator.clipboard.writeText(txt).then(hecho).catch(() => { copiarTextoAuxPC(txt); hecho(); });
   } else { copiarTextoAuxPC(txt); hecho(); }
 }
+function normSesionesPC() {
+  // Contrato pagado (v1.14): booleano siempre; los datos viejos sin
+  // el campo valen no pagado.
+  (S.sesiones || []).forEach(ses => { if (ses) ses.contrato_pagado = !!ses.contrato_pagado; });
+}
 async function recargar() {
   S = await api("GET", "/api/estado");
+  normSesionesPC();
   pintar();
   const su = document.getElementById("sync-ultima");
   if (su) su.textContent = fmtUltimaSyncPC(S.ultima_sync_telefono);
@@ -1213,6 +1357,18 @@ function quitarCosaDeListaPC(i, ctx, btn) {
 // moneda. El antiguo editor es un trabajador más, con rol «Editor» y
 // cobro por foto. Viven en el servidor, viajan en la sincronización y
 // en la salva, como el resto de catálogos.
+// Teléfonos con nombre (v1.12): cada teléfono es {nombre, numero};
+// los textos viejos se normalizan a {nombre:"", numero:texto}.
+function normTelefonoPC(x) {
+  if (x && typeof x === "object")
+    return { nombre: String(x.nombre || "").trim(), numero: String(x.numero || "").trim() };
+  return { nombre: "", numero: String(x || "").trim() };
+}
+function normTelefonosListaPC(lista, unico) {
+  let l = Array.isArray(lista) ? lista.map(normTelefonoPC).filter(t => t.numero) : [];
+  if (!l.length && unico) { const t = normTelefonoPC(unico); if (t.numero) l = [t]; }
+  return l;
+}
 function trabajadoresPC() { return (S.trabajadores || []).filter(t => !t.borrado); }
 function trabajadorPC(id) { return trabajadoresPC().find(t => t.id === id) || null; }
 function rolesTrabajadoresPC() {
@@ -1239,15 +1395,27 @@ function costeAsignacionPC(s, a, t) {
   if (t.forma === "sesion") return a.importe != null ? Number(a.importe) : p;
   return 0;   // por mes: no se cobra por sesión; va una vez al Cierre
 }
+// Moneda del salario de UNA sesión (v1.12): la asignación puede traer
+// su moneda (solo trabajadores por sesión); si no, vale la de
+// Configuración del trabajador, como siempre.
+function monedaAsignacionPC(a, t) {
+  if (t && t.forma === "sesion" && a && monedaValida(a.moneda)) return a.moneda;
+  return (t && monedaValida(t.moneda)) || moneda1();
+}
+function opcionesMonedaSalarioHTMLPC(sel, monTrab) {
+  const lista = [...new Set([...monedasPar(), monTrab].filter(Boolean))];
+  return lista.map(m => '<option value="' + m + '"' + (sel === m ? " selected" : "") + ">" + m + "</option>").join("");
+}
 function costesTrabSesionPC(s) {
   const lineas = asignacionesDePC(s).map(({ a, t }) => ({
-    a, t, coste: costeAsignacionPC(s, a, t),
+    a, t, coste: costeAsignacionPC(s, a, t), moneda: monedaAsignacionPC(a, t),
     fotos: t.forma === "foto" ? fotosAsignacionPC(s, a, t) : 0,
-    editado: t.forma === "sesion" && a.importe != null &&
-      Number(a.importe) !== (Number(t.precio) || 0)
+    editado: t.forma === "sesion" && ((a.importe != null &&
+      Number(a.importe) !== (Number(t.precio) || 0)) ||
+      monedaAsignacionPC(a, t) !== (monedaValida(t.moneda) || moneda1()))
   }));
   let USD = 0, CUP = 0;
-  lineas.forEach(l => { if (l.t.moneda === "CUP") CUP += l.coste; else USD += l.coste; });
+  lineas.forEach(l => { if (l.moneda === moneda2()) CUP += l.coste; else USD += l.coste; });
   return { lineas, USD, CUP };
 }
 function nombreEditorDePC(s) {
@@ -1256,7 +1424,7 @@ function nombreEditorDePC(s) {
 }
 function fmtPrecioTrabPC(t) {
   if (t.precio == null || !(Number(t.precio) > 0)) return "Sin precio";
-  const base = fmtTarifaPC(Number(t.precio)) + " " + (t.moneda === "CUP" ? "CUP" : "USD");
+  const base = fmtTarifaPC(Number(t.precio)) + " " + (monedaValida(t.moneda) || moneda1());
   return base + (t.forma === "foto" ? " por foto" : t.forma === "sesion" ? " por sesión" : " al mes");
 }
 function formaTxtPC(f) { return f === "foto" ? "Por foto" : f === "sesion" ? "Por sesión" : "Por mes"; }
@@ -1281,7 +1449,56 @@ function piezasDeOferta(o) {
   const t = new Date().toISOString();
   return items.map(it => ({ id: nuevoIdLocal(), nombre: it.nombre, cantidad: it.cantidad, origen: unico ? "suelta" : o.nombre, estado: "Pendiente", modificado: t }));
 }
-// Tasa de cambio: 1 USD = X CUP. Sin tasa, todo va solo en USD.
+// Monedas (v1.9.28): la aplicación usa UNA o DOS monedas, elegidas en
+// Configuración de la PC (ajustes moneda_1 / moneda_2). Por defecto,
+// USD y CUP, que es como funcionaba hasta ahora. La tasa es
+// «1 [primera] = X [segunda]». Las claves «USD» y «CUP» de los
+// cubos {USD, CUP} son el primer y el segundo cubo, no las monedas:
+// el primer cubo es la primera moneda y el segundo, la segunda.
+// OJO: S es null hasta que recargar() lo trae del servidor, así que
+// las ayudas no rompen si S aún no llegó: caen al par por defecto.
+const MONEDAS = [
+  { codigo: "USD", nombre: "Dólar estadounidense", simbolo: "$" },
+  { codigo: "CUP", nombre: "Peso cubano", simbolo: "$" },
+  { codigo: "EUR", nombre: "Euro", simbolo: "€" },
+  { codigo: "MXN", nombre: "Peso mexicano", simbolo: "$" },
+  { codigo: "COP", nombre: "Peso colombiano", simbolo: "$" },
+  { codigo: "DOP", nombre: "Peso dominicano", simbolo: "RD$" },
+  { codigo: "ARS", nombre: "Peso argentino", simbolo: "$" },
+  { codigo: "CLP", nombre: "Peso chileno", simbolo: "$" },
+  { codigo: "PEN", nombre: "Sol peruano", simbolo: "S/" },
+  { codigo: "BRL", nombre: "Real brasileño", simbolo: "R$" },
+  { codigo: "GTQ", nombre: "Quetzal guatemalteco", simbolo: "Q" },
+  { codigo: "CRC", nombre: "Colón costarricense", simbolo: "₡" },
+  { codigo: "PAB", nombre: "Balboa panameño", simbolo: "B/." },
+  { codigo: "UYU", nombre: "Peso uruguayo", simbolo: "$" },
+  { codigo: "PYG", nombre: "Guaraní paraguayo", simbolo: "₲" },
+  { codigo: "BOB", nombre: "Boliviano", simbolo: "Bs" }
+];
+function monedaValida(c) { return MONEDAS.some(m => m.codigo === c) ? c : null; }
+function moneda1() { return (S && S.ajustes && monedaValida(S.ajustes.moneda_1)) || "USD"; }
+function moneda2() {
+  if (!S || !S.ajustes) return "CUP";
+  const m = S.ajustes.moneda_2;
+  if (m === "NINGUNA") return null;
+  const v = monedaValida(m) || "CUP";
+  return v === moneda1() ? null : v;
+}
+function haySegundaMoneda() { return !!moneda2(); }
+// Las monedas que se pueden elegir en un formulario: el par elegido.
+function monedasPar() { return haySegundaMoneda() ? [moneda1(), moneda2()] : [moneda1()]; }
+// Clave de cubo («USD» = primer cubo, «CUP» = segundo) a moneda real.
+function monedaCubo(k) { return k === "USD" ? moneda1() : moneda2(); }
+function simboloMoneda(c) { const m = MONEDAS.find(x => x.codigo === c); return m ? m.simbolo : "$"; }
+// Importe en la primera moneda (lo contratado, lo cobrado, la ganancia).
+function fmtM1(n) { return fmtMoneda(n, moneda1()); }
+// Equivalente en la segunda moneda de una cifra de la primera (vía tasa).
+function fmtMon2(usd) { return haySegundaMoneda() ? miles(usd * tasa()) + " " + moneda2() : ""; }
+// Opciones <option> para un <select> de moneda (solo el par elegido).
+function opcionesMonedaHTML(sel) {
+  return monedasPar().map(m => '<option value="' + m + '"' + (sel === m ? " selected" : "") + ">" + m + "</option>").join("");
+}
+// Tasa de cambio: 1 [primera] = X [segunda]. Sin tasa, todo va solo en la primera moneda.
 function tasa() {
   const t = parseFloat(String((S.ajustes && S.ajustes.tasa) || "").replace(",", "."));
   return isNaN(t) || t <= 0 ? 0 : t;
@@ -1291,16 +1508,17 @@ function fmtUSD(n) {
   const v = Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100).replace(".", ",");
   return v + " USD";
 }
-function fmtCUP(usd) { return miles(usd * tasa()) + " CUP"; }
 function precioTexto(usd, modo) {
-  if (!tasa() || modo === "USD") return fmtUSD(usd);
-  if (modo === "CUP") return fmtCUP(usd);
-  return fmtUSD(usd) + " o " + fmtCUP(usd);
+  // La cifra es de la primera moneda; con tasa y segunda moneda, se
+  // enseña también su equivalente (modo AMBOS).
+  if (!tasa() || !haySegundaMoneda() || modo === "USD") return fmtM1(usd);
+  return fmtM1(usd) + " o " + fmtMon2(usd);
 }
 function modoPrecios(ses) {
   // v1.9.8: una sesión nueva (sin modo guardado) nace en solo USD:
   // el interruptor «Tasa del día» empieza apagado.
   const m = ses ? ses.precios_cliente : "USD";
+  if (!haySegundaMoneda()) return "USD"; // v1.9.28: sin segunda moneda no hay equivalente que enseñar.
   // v1.9.7: el modo «Solo CUP» ya no existe; un dato guardado con
   // «CUP» se lee como «AMBOS» (USD con su equivalente).
   if (m === "CUP") return "AMBOS";
@@ -1361,8 +1579,9 @@ function pintar() {
   $$(".mi").forEach(b => b.classList.toggle("active",
     b.dataset.vista === vista || (vista === "precios" && b.dataset.vista === "impresion")));
   ({ panel: vistaPanel, sesiones: vistaSesiones, edicion: vistaEdicion,
-     revision: vistaRevision, impresion: vistaImpresion, config: vistaConfig, ofertas: vistaOfertas,
+     revision: vistaRevision, impresion: vistaImpresion, dinero: vistaDineroPC, config: vistaConfig, ofertas: vistaOfertas,
      precios: vistaPrecios, cierre: vistaCierre, actividad: vistaActividad })[vista]();
+  if (dineroMesAbiertoPC) dineroPintarDetallePC();
   reaplicarConfirmacionesPC();
   // v1.9.4: al cambiar de apartado se sube arriba del todo (antes
   // Configuración podía abrir a media página, donde se hubiera
@@ -1377,6 +1596,8 @@ function pintar() {
     const el = document.getElementById(foco.id);
     if (el) { el.focus(); try { el.setSelectionRange(foco.pos, foco.pos); } catch (e) {} }
   }
+  moverPildoraPC();
+  if (vista === "dinero") animarSumaDineroPC();
 }
 
 function hoy() { const h = new Date(); return h.getFullYear() + "-" + String(h.getMonth() + 1).padStart(2, "0") + "-" + String(h.getDate()).padStart(2, "0"); }
@@ -2173,7 +2394,7 @@ function animarCifrasPC() {
   const nodos = [...document.querySelectorAll("#contenido .qcard .n, #contenido .goal-num b")];
   for (const el of nodos) { el.dataset.cifraFin = el.textContent.trim(); el.textContent = "0"; }
   if (!nodos.length) return;
-  const t0 = performance.now(), DUR = 600;
+  const t0 = performance.now(), DUR = 1100;
   const paso = (ahora) => {
     const p = Math.min(1, (ahora - t0) / DUR), e = 1 - Math.pow(1 - p, 3);
     for (const el of nodos) {
@@ -2370,6 +2591,410 @@ function filaImpresionSesionHTMLPC(s) {
   }
   return h;
 }
+// ============ Presupuesto de impresión (v1.9.28, PC) ============
+// El mes de cada sesión es el mes de su fecha. El coste de una pieza es
+// el precio del catálogo por su cantidad; las piezas "mia" no van a
+// imprenta y las piezas sin precio no se cuentan (se avisan aparte).
+// Una pieza se cuenta pagada si su flag pagada es true, o si la sesión
+// está Entregada (calculado, nunca guardado).
+// (v1.9.30) Una sesión cuenta solo si su fecha ya llegó o si ya pasó de
+// Agendada (estado_id con valor). Las futuras que siguen Agendadas no
+// suman ni se cuentan: salen aparte al final del detalle del mes.
+// Los cambios se guardan
+// en el servidor (PUT /api/sesiones/:id con las piezas, PUT
+// /api/envios/:id con pagado) y luego se recarga el estado.
+let dineroMesAbiertoPC = null;
+let dineroAnoPC = null;
+let dineroMarcadasPC = [];
+
+function dineroCostePiezaPC(p) {
+  if (!p || p.mia) return null;
+  const pr = precioCatalogoPC(p.nombre);
+  if (!pr) return null;
+  return { importe: Number(pr.precio) * (Number(p.cantidad) || 1), moneda: monedaValida(pr.moneda) ? pr.moneda : moneda1() };
+}
+function dineroPiezaPagadaPC(ses, p) {
+  if (ses.estado_id === "entregada") return true;
+  return p.pagada === true;
+}
+function dineroSesionPagadaPC(ses) {
+  if (ses.estado_id === "entregada") return true;
+  const ps = piezasDe(ses).filter(p => !p.mia);
+  return ps.length > 0 && ps.every(p => p.pagada === true);
+}
+function dineroSumaTotPC(a, b) { return { USD: (a.USD || 0) + (b.USD || 0), CUP: (a.CUP || 0) + (b.CUP || 0) }; }
+function dineroAcumPiezaPC(t, p) {
+  const c = dineroCostePiezaPC(p);
+  if (!c) return t;
+  if (c.moneda === moneda2()) t.CUP += c.importe; else t.USD += c.importe;
+  return t;
+}
+function dineroCuentaSesionPC(ses) {
+  if (!ses || !ses.fecha) return false;
+  if (ses.estado_id) return true;
+  return ses.fecha <= hoy();
+}
+function dineroMesDatosPC(mes) {
+  const ss = sesionesDelMes(mes);
+  const d = { mes: mes, sesiones: ss.filter(dineroCuentaSesionPC), tener: { USD: 0, CUP: 0 }, pagado: { USD: 0, CUP: 0 }, falta: { USD: 0, CUP: 0 }, sinPrecio: [], todoPagado: false, pct: 0 };
+  d.sesiones.forEach(ses => {
+    piezasDe(ses).filter(p => !p.mia).forEach(p => {
+      const c = dineroCostePiezaPC(p);
+      if (!c) {
+        const ex = d.sinPrecio.find(x => x.nombre === p.nombre);
+        if (ex) ex.cant += (Number(p.cantidad) || 1); else d.sinPrecio.push({ nombre: p.nombre, cant: (Number(p.cantidad) || 1) });
+        return;
+      }
+      dineroAcumPiezaPC(d.tener, p);
+      if (dineroPiezaPagadaPC(ses, p)) dineroAcumPiezaPC(d.pagado, p);
+    });
+  });
+  d.falta = { USD: Math.max(0, d.tener.USD - d.pagado.USD), CUP: Math.max(0, d.tener.CUP - d.pagado.CUP) };
+  d.todoPagado = (d.tener.USD + d.tener.CUP) > 0 && d.falta.USD === 0 && d.falta.CUP === 0;
+  const vistaMon = dineroVistaMonedaPC();
+  const base = vistaMon === moneda2() ? d.tener.CUP : vistaMon === moneda1() ? d.tener.USD : (d.tener.USD || d.tener.CUP);
+  const pag = vistaMon === moneda2() ? d.pagado.CUP : vistaMon === moneda1() ? d.pagado.USD : (d.tener.USD ? d.pagado.USD : d.pagado.CUP);
+  d.pct = base > 0 ? Math.round(100 * pag / base) : 0;
+  return d;
+}
+function dineroAnosPC() {
+  const anos = new Set();
+  (S.sesiones || []).forEach(s => { if (s.fecha) anos.add(s.fecha.slice(0, 4)); });
+  anos.add(new Date().getFullYear().toString());
+  return Array.from(anos).sort();
+}
+function dineroAnoSelPC() {
+  if (dineroAnoPC && dineroAnosPC().includes(dineroAnoPC)) return dineroAnoPC;
+  dineroAnoPC = new Date().getFullYear().toString();
+  return dineroAnoPC;
+}
+function dineroAnoDatosPC(ano) {
+  const meses = [];
+  for (let m = 1; m <= 12; m++) meses.push(dineroMesDatosPC(ano + "-" + String(m).padStart(2, "0")));
+  const ad = { ano: ano, meses: meses, tener: { USD: 0, CUP: 0 }, pagado: { USD: 0, CUP: 0 }, falta: { USD: 0, CUP: 0 }, pct: 0 };
+  meses.forEach(d => { ad.tener = dineroSumaTotPC(ad.tener, d.tener); ad.pagado = dineroSumaTotPC(ad.pagado, d.pagado); ad.falta = dineroSumaTotPC(ad.falta, d.falta); });
+  const vistaMon = dineroVistaMonedaPC();
+  const base = vistaMon === moneda2() ? ad.tener.CUP : vistaMon === moneda1() ? ad.tener.USD : (ad.tener.USD || ad.tener.CUP);
+  const pag = vistaMon === moneda2() ? ad.pagado.CUP : vistaMon === moneda1() ? ad.pagado.USD : (ad.tener.USD ? ad.pagado.USD : ad.pagado.CUP);
+  ad.pct = base > 0 ? Math.round(100 * pag / base) : 0;
+  return ad;
+}
+function dineroCifrasPC(t, sep) {
+  const partes = [fmtMoneda(t.USD || 0, moneda1())];
+  if (haySegundaMoneda()) partes.push(fmtMoneda(t.CUP || 0, moneda2()));
+  return partes.join(sep || "<br>");
+}
+function dineroVistaMonedaPC() {
+  if (!haySegundaMoneda()) return "ambas";
+  let v = null;
+  try { v = localStorage.getItem("liclick_dinero_moneda_pc"); } catch (e) {}
+  if (v === moneda1() || v === moneda2()) return v;
+  return "ambas";
+}
+function dineroGuardarVistaMonedaPC(v) {
+  try { localStorage.setItem("liclick_dinero_moneda_pc", v); } catch (e) {}
+  pintar();
+}
+function dineroCifrasVistaPC(t, sep) {
+  const v = dineroVistaMonedaPC();
+  if (v === moneda1()) return fmtMoneda(t.USD || 0, moneda1());
+  if (v === moneda2()) return fmtMoneda(t.CUP || 0, moneda2());
+  return dineroCifrasPC(t, sep);
+}
+function dineroPildoraMonedaPC() {
+  if (!haySegundaMoneda()) return "<span class=\"dpildora\"><span class=\"det\">Moneda</span><button type=\"button\" title=\"Cambiar las monedas en Configuración\" onclick=\"cambiarVistaPC('config');irSeccionCfgPC('monedas')\">" + moneda1() + "</button></span>";
+  const v = dineroVistaMonedaPC();
+  const seg = function (val, txt) { return "<button type=\"button\" class=\"" + (v === val ? "on" : "") + "\" aria-pressed=\"" + (v === val) + "\" onclick=\"dineroGuardarVistaMonedaPC('" + val + "')\">" + txt + "</button>"; };
+  return "<span class=\"dpildora\"><span class=\"det\">Moneda</span><span class=\"dseg\" role=\"group\" aria-label=\"Moneda a ver\">" + seg(moneda1(), moneda1()) + seg(moneda2(), moneda2()) + seg("ambas", "Ambas") + "</span><button type=\"button\" class=\"dgear\" title=\"Cambiar las monedas en Configuración\" aria-label=\"Cambiar las monedas en Configuración\" onclick=\"cambiarVistaPC('config');irSeccionCfgPC('monedas')\">⚙</button></span>";
+}
+function dineroNombreMesPC(mes) {
+  const m = Number(mes.split("-")[1]);
+  const n = MESES[m - 1];
+  return n ? n[0].toUpperCase() + n.slice(1) : mes;
+}
+function dineroCambiarAnoPC(a) { dineroAnoPC = a; dineroMarcadasPC = []; pintar(); }
+function dineroMoverAnoPC(dir) {
+  const anos = dineroAnosPC();
+  const i = anos.indexOf(dineroAnoSelPC());
+  const j = i + dir;
+  if (j < 0 || j >= anos.length) return;
+  dineroCambiarAnoPC(anos[j]);
+}
+function dineroMarcarMesPC(mes) {
+  const i = dineroMarcadasPC.indexOf(mes);
+  if (i >= 0) dineroMarcadasPC.splice(i, 1); else dineroMarcadasPC.push(mes);
+  pintar();
+}
+function dineroQuitarMarcasPC() { dineroMarcadasPC = []; pintar(); }
+function dineroSumaHTMLPC(ad) {
+  if (!dineroMarcadasPC.length) return "<div class=\"dsuma\">Toca el círculo de las tarjetas que quieras juntar y aquí se suman: cuánto falta por pagar de esos meses juntos.</div>";
+  const ds = dineroMarcadasPC.map(m => ad.meses.find(x => x.mes === m)).filter(Boolean);
+  if (!ds.length) return "<div class=\"dsuma\">Toca el círculo de las tarjetas que quieras juntar y aquí se suman: cuánto falta por pagar de esos meses juntos.</div>";
+  const falta = ds.reduce((t, d) => dineroSumaTotPC(t, d.falta), { USD: 0, CUP: 0 });
+  const tener = ds.reduce((t, d) => dineroSumaTotPC(t, d.tener), { USD: 0, CUP: 0 });
+  const nombres = ds.map(d => dineroNombreMesPC(d.mes)).join(", ");
+  return "<div class=\"dsuma on\" data-falta-usd=\"" + (falta.USD || 0) + "\" data-falta-cup=\"" + (falta.CUP || 0) + "\" data-tener-usd=\"" + (tener.USD || 0) + "\" data-tener-cup=\"" + (tener.CUP || 0) + "\"><div style=\"display:flex;align-items:flex-start;gap:10px\"><div style=\"flex:1;min-width:0\">" +
+    "<div style=\"font-weight:700\">" + ds.length + (ds.length === 1 ? " mes marcado" : " meses marcados") + " (" + nombres + ")</div>" +
+    "<div style=\"margin-top:6px\">Falta por pagar junto: <span class=\"gt\">" + dineroCifrasVistaPC(falta, " · ") + "</span></div>" +
+    "<div style=\"margin-top:2px\">De un total de <span class=\"gt-total\">" + dineroCifrasVistaPC(tener, " · ") + "</span></div></div>" +
+    "<button type=\"button\" class=\"btn sec\" style=\"flex:none;width:auto\" onclick=\"dineroQuitarMarcasPC()\">Quitar marcas</button></div></div>";
+}
+function dineroTarjetaHTMLPC(d) {
+  const nombre = dineroNombreMesPC(d.mes);
+  const nSes = d.sesiones.length;
+  const chip = !nSes ? ["Sin sesiones", "gris"] : d.todoPagado ? ["Todo pagado", "rojo"] : (d.pagado.USD + d.pagado.CUP) > 0 ? ["Pagado en parte", "verde"] : ["Pendiente", "ambar"];
+  const marcada = dineroMarcadasPC.includes(d.mes);
+  const faltaPositiva = (d.falta.USD + d.falta.CUP) > 0;
+  return "<div class=\"dtarjeta" + (d.todoPagado ? " todo" : "") + (marcada ? " marcada" : "") + (!nSes ? " vacia" : "") + "\" role='button' tabindex='0' data-mes=\"" + d.mes + "\" onclick=\"dineroAbrirMesPC('" + d.mes + "', this)\">" +
+    "<button type=\"button\" class=\"dcirculo" + (marcada ? " on" : "") + "\" aria-label=\"Marcar " + nombre + "\" aria-checked=\"" + marcada + "\" onclick=\"event.stopPropagation();dineroMarcarMesPC('" + d.mes + "')\">" + SVG_OK_PC + "</button>" +
+    "<span class=\"dmes\">" + nombre + "</span>" +
+    "<span class=\"dses\">" + (nSes ? nSes + (nSes === 1 ? " sesión" : " sesiones") : "Sin sesiones") + "</span>" +
+    "<span class=\"dfila\"><span>Hay que tener</span><b>" + dineroCifrasVistaPC(d.tener, " · ") + "</b></span>" +
+    "<span class=\"dfila\"><span>Ya pagado</span><b>" + dineroCifrasVistaPC(d.pagado, " · ") + "</b></span>" +
+    "<span class=\"dfalta\"><span>Falta por pagar</span><b class=\"" + (d.todoPagado ? "rojo" : (faltaPositiva ? "verde" : "")) + "\">" + dineroCifrasVistaPC(d.falta, " · ") + "</b></span>" +
+    "<span class=\"dbar\"><span class=\"dfill" + (d.todoPagado ? " rojo" : "") + "\" style=\"width:" + d.pct + "%\"></span></span>" +
+    "<span class=\"dchip " + chip[1] + "\">" + chip[0] + "</span>" +
+    "<span class=\"dpie\">Toca la tarjeta para ver sesiones y piezas →</span></div>";
+}
+function vistaDineroPC() {
+  const c = $("#contenido");
+  const ano = dineroAnoSelPC();
+  const anos = dineroAnosPC();
+  const ad = dineroAnoDatosPC(ano);
+  let h = "<div class=\"dhead\"><div><h2>Presupuesto de impresión</h2>" +
+    "<p class=\"dsub\">El dinero que guardas en la gaveta para imprimir las fotos de cada mes.</p></div>" +
+    "<div class=\"dpildoras\">" +
+    dineroPildoraMonedaPC() +
+    "<span class=\"dpildora\"><span class=\"det\">Año</span>" +
+    "<button type=\"button\" class=\"chev\" title=\"Año anterior\" aria-label=\"Año anterior\" onclick=\"dineroMoverAnoPC(-1)\">" + SVG_CHEV_I + "</button>" +
+    "<select aria-label=\"Año\" onchange=\"dineroCambiarAnoPC(this.value)\">" + anos.map(a => "<option value=\"" + a + "\"" + (a === ano ? " selected" : "") + ">" + a + "</option>").join("") + "</select>" +
+    "<button type=\"button\" class=\"chev\" title=\"Año siguiente\" aria-label=\"Año siguiente\" onclick=\"dineroMoverAnoPC(1)\">" + SVG_CHEV_D + "</button></span></div></div>";
+  h += "<div class=\"dresumen\">" +
+    "<div class=\"dres\"><div class=\"l\">Hay que tener</div><div class=\"v\">" + dineroCifrasVistaPC(ad.tener, " · ") + "</div></div>" +
+    "<div class=\"dres\"><div class=\"l\">Ya pagado</div><div class=\"v\">" + dineroCifrasVistaPC(ad.pagado, " · ") + "</div></div>" +
+    "<div class=\"dres\"><div class=\"l\">Falta por pagar</div><div class=\"v verde\">" + dineroCifrasVistaPC(ad.falta, " · ") + "</div></div>" +
+    "<div class=\"dres\"><div class=\"l\">Pagado el " + ad.pct + "% del año " + ano + "</div><div class=\"dbar\" style=\"margin-top:10px\"><div class=\"dfill\" style=\"width:" + ad.pct + "%\"></div></div></div>" +
+    "</div>";
+  h += dineroSumaHTMLPC(ad);
+  const grupos = [["Enero – Abril", 0], ["Mayo – Agosto", 4], ["Septiembre – Diciembre", 8]];
+  h += grupos.map(g => "<div class=\"dgrupo\"><h2>" + g[0] + "</h2><div class=\"dgrid\">" + ad.meses.slice(g[1], g[1] + 4).map(d => dineroTarjetaHTMLPC(d)).join("") + "</div></div>").join("");
+  c.innerHTML = h;
+}
+function dineroEnviosDeSesionPC(ses) {
+  return enviosPC().filter(v => (v.lineas || []).some(l => l.sesion_id === ses.id));
+}
+function dineroEnvioPagadoPC(v) {
+  if (!v) return false;
+  if (!v.lineas || !v.lineas.length) return !!v.pagado;
+  return v.lineas.every(l => {
+    const ses = (S.sesiones || []).find(s => s.id === l.sesion_id);
+    if (!ses) return false;
+    if (ses.estado_id === "entregada") return true;
+    const p = piezasDe(ses).find(x => x.id === l.pieza);
+    return !!(p && p.pagada === true);
+  });
+}
+async function dineroGuardarSesionPC(ses) {
+  await api("PUT", "/api/sesiones/" + ses.id, { piezas: piezasDe(ses) });
+}
+async function dineroSincronizarEnviosPC(ses) {
+  for (const v of dineroEnviosDeSesionPC(ses)) {
+    const pag = dineroEnvioPagadoPC(v);
+    if (!!v.pagado !== pag) await api("PUT", "/api/envios/" + v.id, { pagado: pag });
+  }
+}
+async function dineroRefrescarPC() {
+  await recargar();
+  if (dineroMesAbiertoPC) dineroPintarDetallePC();
+}
+function dineroEnvioHTMLPC(ses) {
+  const entregada = ses.estado_id === "entregada";
+  if (ses.estado_id !== "enviado-impresion" && !entregada) return "";
+  const vs = dineroEnviosDeSesionPC(ses);
+  if (!vs.length) {
+    if (!entregada) return "<div class=\"denvio\"><b>Envío</b><span>Todavía no se envió a impresión</span></div>";
+    return "<div class=\"denvio\"><b>Envío</b><span>Pagado — sus piezas salen pagadas</span><button type=\"button\" class=\"dpz-btn on\" disabled title=\"Pagado automático: la sesión ya se entregó\">" + SVG_OK_PC + " Envío pagado</button></div>";
+  }
+  return vs.map(v => {
+    const pag = dineroEnvioPagadoPC(v);
+    return "<div class=\"denvio\"><b>Envío</b><span>" + (pag ? "Pagado — sus piezas salen pagadas" : "Sin pagar") + "</span>" +
+      "<button type=\"button\" class=\"dpz-btn" + (pag ? " on" : "") + "\"" + (entregada ? " disabled title=\"Pagado automático: la sesión ya se entregó\"" : "") + " onclick=\"dineroMarcarEnvioPC('" + v.id + "')\">" + (pag ? SVG_OK_PC + " Envío pagado" : "Marcar envío pagado") + "</button></div>";
+  }).join("");
+}
+function dineroSesionHTMLPC(ses, i) {
+  const piezas = piezasDe(ses).filter(p => !p.mia);
+  const entregada = ses.estado_id === "entregada";
+  const tot = { USD: 0, CUP: 0 };
+  const pag = { USD: 0, CUP: 0 };
+  piezas.forEach(p => {
+    dineroAcumPiezaPC(tot, p);
+    if (dineroPiezaPagadaPC(ses, p)) dineroAcumPiezaPC(pag, p);
+  });
+  const falta = { USD: Math.max(0, tot.USD - pag.USD), CUP: Math.max(0, tot.CUP - pag.CUP) };
+  const pagadaEntera = dineroSesionPagadaPC(ses);
+  const vistaMon = dineroVistaMonedaPC();
+  const dia = ses.fecha ? Number(ses.fecha.slice(8, 10)) : "";
+  const est = estadoDe(ses);
+  const meta = [ses.tipo, dia ? "día " + dia : "", "Estado: " + (est ? est.nombre : "Agendada")].filter(Boolean).join(" · ");
+  let h = "<div class=\"dsesion" + (pagadaEntera ? " todo" : "") + " dc" + ((i || 0) % 5) + "\">" +
+    "<div class=\"dses-head\" style=\"display:flex;align-items:flex-start;gap:10px\"><div style=\"flex:1;min-width:0\"><h3>" + esc(ses.cliente || "Sin cliente") + "</h3>" +
+    "<div class=\"dmeta\">" + esc(meta) + "</div></div>" +
+    "<div style=\"text-align:right;flex:none\"><div style=\"font-weight:700;font-variant-numeric:tabular-nums\">Total: " + dineroCifrasVistaPC(tot) + "</div><div style=\"font-size:13px;color:var(--tenue);margin-top:2px\">Falta: " + dineroCifrasVistaPC(falta) + "</div></div></div>";
+  if (entregada) h += "<div class=\"daviso\">Sesión entregada: sus piezas ya salen marcadas como pagadas, automático.</div>";
+  h += piezas.map(p => {
+    const c = dineroCostePiezaPC(p);
+    const pagada = dineroPiezaPagadaPC(ses, p);
+    const cant = Number(p.cantidad) || 1;
+    const enVista = !c || vistaMon === "ambas" || (vistaMon === moneda1() ? c.moneda !== moneda2() : c.moneda === moneda2());
+    const unit = c && enVista ? fmtMoneda(c.importe / cant, c.moneda) : "—";
+    const sub = !c ? "Sin precio" : enVista ? fmtMoneda(c.importe, c.moneda) : "—";
+    return "<div class=\"dpieza\"><span class=\"dpz-nom\">" + esc(p.nombre) + "</span>" +
+      "<span class=\"dpz-cant\">" + cant + " × " + unit + "</span>" +
+      "<span class=\"dpz-sub\">" + sub + "</span>" +
+      "<button type=\"button\" class=\"dpz-btn" + (pagada ? " on" : "") + "\"" + (entregada ? " disabled" : "") + " onclick=\"dineroMarcarPiezaPC('" + ses.id + "','" + p.id + "')\">" + (pagada ? SVG_OK_PC + " Pagado" : "Marcar pagado") + "</button></div>";
+  }).join("");
+  if (piezas.length && !entregada) {
+    h += "<button type=\"button\" class=\"dcontrato\"" + (pagadaEntera ? " disabled" : "") + " onclick=\"dineroPagarContratoPC('" + ses.id + "')\">" + (pagadaEntera ? "Contrato pagado completo" : "Pagar contrato completo") + "</button>";
+  }
+  h += dineroEnvioHTMLPC(ses);
+  return h + "</div>";
+}
+function dineroDetalleHTMLPC(mes) {
+  const d = dineroMesDatosPC(mes);
+  const ano = mes.split("-")[0];
+  const nombre = dineroNombreMesPC(mes);
+  const mm = Number(mes.split("-")[1]);
+  const grupo = mm <= 4 ? "Enero – Abril" : mm <= 8 ? "Mayo – Agosto" : "Septiembre – Diciembre";
+  const tieneTotal = (d.tener.USD + d.tener.CUP) > 0;
+  let h = "<button type=\"button\" class=\"btn sec\" style=\"margin-bottom:12px\" onclick=\"dineroCerrarMesPC()\">← Volver</button>" +
+    "<h2 style=\"font-size:22px;font-weight:700;color:var(--texto);margin:0\">" + nombre + " " + ano + "</h2>" +
+    "<p style=\"font-size:14px;color:var(--tenue);margin:4px 0 0\">" + grupo + " — sesiones y piezas de este mes</p>" +
+    "<div style=\"font-size:15px;font-weight:600;color:var(--texto);margin-top:10px;line-height:1.6\">Hay que tener " + dineroCifrasVistaPC(d.tener, ", ") + " · Ya pagado " + dineroCifrasVistaPC(d.pagado, ", ") + " · Falta por pagar " + dineroCifrasVistaPC(d.falta, ", ") + "</div>" +
+    "<div class=\"dbar\" style=\"margin-top:10px\"><div class=\"dfill" + (d.todoPagado ? " rojo" : "") + "\" style=\"width:" + d.pct + "%\"></div></div>";
+  if (tieneTotal) {
+    h += "<button type=\"button\" class=\"dbtn-mes\"" + (d.todoPagado ? " disabled" : "") + " onclick=\"dineroPagarMesPC('" + mes + "')\">" + (d.todoPagado ? "Este mes ya está todo pagado" : "Marcar todo el mes como pagado") + "</button>";
+  }
+  if (!d.sesiones.length) {
+    h += "<div class=\"dvacio\">" + "No hay sesiones en " + nombre + " de " + ano + ". Este mes no lleva dinero para imprimir." + "</div>";
+  } else {
+    h += d.sesiones.map((ses, i) => dineroSesionHTMLPC(ses, i)).join("");
+  }
+  if (d.sinPrecio.length) h += avisoSinPrecioHTMLPC(d.sinPrecio);
+  h += "<button type=\"button\" class=\"btn sec\" style=\"margin-top:14px\" onclick=\"dineroCerrarMesPC()\">← Volver</button>";
+  return h;
+}
+function dineroAbrirMesPC(mes, el) {
+  const abrir = () => {
+    dineroMesAbiertoPC = mes;
+    document.body.style.overflow = "hidden";
+    dineroPintarDetallePC(true);
+    const ov = document.getElementById("dinero-detalle-pc");
+    if (ov) ov.scrollTop = 0;
+  };
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { abrir(); return; }
+  if (el) el.classList.add("dvolteando");
+  setTimeout(() => { if (el) el.classList.remove("dvolteando"); abrir(); }, 380);
+}
+function dineroPintarDetallePC(animar) {
+  if (!dineroMesAbiertoPC) return;
+  let ov = document.getElementById("dinero-detalle-pc");
+  if (!ov) {
+    ov = document.createElement("div");
+    ov.id = "dinero-detalle-pc";
+    ov.className = "dover";
+    ov.addEventListener("click", e => { if (e.target === ov) dineroCerrarMesPC(); });
+    document.body.appendChild(ov);
+  }
+  const st = ov.scrollTop;
+  ov.innerHTML = "<div class=\"dhoja" + (animar ? " danimar" : "") + "\">" + dineroDetalleHTMLPC(dineroMesAbiertoPC) + "</div>";
+  ov.scrollTop = st;
+}
+function dineroCerrarMesPC() {
+  if (!dineroMesAbiertoPC) return;
+  dineroMesAbiertoPC = null;
+  const ov = document.getElementById("dinero-detalle-pc");
+  if (ov) ov.remove();
+  document.body.style.overflow = "";
+  pintar();
+}
+async function dineroMarcarPiezaPC(sesionId, piezaId) {
+  const ses = (S.sesiones || []).find(s => s.id === sesionId);
+  if (!ses || ses.estado_id === "entregada") return;
+  const p = piezasDe(ses).find(x => x.id === piezaId);
+  if (!p) return;
+  p.pagada = p.pagada === true ? false : true;
+  await dineroGuardarSesionPC(ses);
+  await dineroSincronizarEnviosPC(ses);
+  await dineroRefrescarPC();
+}
+async function dineroPagarContratoPC(sesionId) {
+  const ses = (S.sesiones || []).find(s => s.id === sesionId);
+  if (!ses || ses.estado_id === "entregada") return;
+  piezasDe(ses).filter(p => !p.mia).forEach(p => { p.pagada = true; });
+  await dineroGuardarSesionPC(ses);
+  await dineroSincronizarEnviosPC(ses);
+  await dineroRefrescarPC();
+}
+async function dineroPagarMesPC(mes) {
+  const d = dineroMesDatosPC(mes);
+  for (const ses of d.sesiones) {
+    if (ses.estado_id === "entregada") continue;
+    piezasDe(ses).filter(p => !p.mia).forEach(p => { p.pagada = true; });
+    await dineroGuardarSesionPC(ses);
+    await dineroSincronizarEnviosPC(ses);
+  }
+  await dineroRefrescarPC();
+}
+async function dineroMarcarEnvioPC(envioId) {
+  const v = enviosPC().find(x => x.id === envioId);
+  if (!v) return;
+  const pag = dineroEnvioPagadoPC(v);
+  const nuevo = !pag;
+  const afectadas = new Set();
+  (v.lineas || []).forEach(l => {
+    const ses = (S.sesiones || []).find(s => s.id === l.sesion_id);
+    if (!ses || ses.estado_id === "entregada") return;
+    const p = piezasDe(ses).find(x => x.id === l.pieza);
+    if (p) { p.pagada = nuevo; afectadas.add(ses.id); }
+  });
+  for (const sid of afectadas) {
+    const ses = (S.sesiones || []).find(s => s.id === sid);
+    if (!ses) continue;
+    await dineroGuardarSesionPC(ses);
+    await dineroSincronizarEnviosPC(ses);
+  }
+  if (!(v.lineas || []).length) await api("PUT", "/api/envios/" + v.id, { pagado: nuevo });
+  await dineroRefrescarPC();
+}
+// Configuración → Monedas (v1.9.28): las monedas se eligen aquí y
+// valen para toda la aplicación; el teléfono las recibe al sincronizar.
+function monedasActualizarEtiquetaPC() {
+  const m1 = document.getElementById("cfg-moneda-1");
+  const m2 = document.getElementById("cfg-moneda-2");
+  const et = document.getElementById("cfg-moneda-tasa-et");
+  if (!m1 || !et) return;
+  const segunda = m2 && m2.value !== "NINGUNA" && m2.value !== m1.value ? m2.value : null;
+  et.textContent = segunda ? "1 " + m1.value + " = X " + segunda : "Solo " + m1.value + ": no hay segunda moneda ni tasa.";
+}
+async function guardarMonedasPC() {
+  const m1 = document.getElementById("cfg-moneda-1");
+  const m2 = document.getElementById("cfg-moneda-2");
+  const t = document.getElementById("cfg-moneda-tasa");
+  if (!m1) return;
+  const cambios = { moneda_1: m1.value, moneda_2: m2 ? m2.value : "NINGUNA" };
+  if (t) cambios.tasa = t.value.trim();
+  await api("PUT", "/api/ajustes", cambios);
+  limpiarSucioCfgPC("monedas");
+  await recargar();
+  avisoTexto("Monedas guardadas. Ya valen para toda la aplicación.");
+}
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && dineroMesAbiertoPC) { dineroCerrarMesPC(); return; }
+  if ((e.key === "Enter" || e.key === " ") && e.target && e.target.classList && e.target.classList.contains("dtarjeta")) {
+    e.preventDefault();
+    dineroAbrirMesPC(e.target.dataset.mes, e.target);
+  }
+});
 function vistaImpresion() {
   const c = $("#contenido");
   const enImpresion = S.sesiones.filter(s => s.estado_id === "enviado-impresion");
@@ -2431,13 +3056,24 @@ function toggleEnvioPC(id, ev) {
 function totalCortoEnvioPC(v) {
   const t = totalesImpresionPC(v.lineas);
   const f = [];
-  if (t.USD) f.push(fmtMoneda(t.USD, "USD"));
-  if (t.CUP) f.push(fmtMoneda(t.CUP, "CUP"));
+  if (t.USD) f.push(fmtMoneda(t.USD, moneda1()));
+  if (t.CUP && haySegundaMoneda()) f.push(fmtMoneda(t.CUP, moneda2()));
   const men = Number(v.mensajero_cantidad) || 0;
-  if (men > 0) f.push("Mensajero " + fmtMoneda(men, v.mensajero_moneda || "CUP"));
+  if (men > 0) f.push("Mensajero " + fmtMoneda(men, monedaValida(v.mensajero_moneda) || moneda2() || moneda1()));
   return f.length ? f.join(" · ") : "—";
 }
-function fmtMoneda(n, moneda) { return moneda === "CUP" ? miles(n) + " CUP" : fmtUSD(n); }
+// Importe YA en una moneda (v1.5): no convierte nada; cada moneda se
+// enseña con su cifra y su etiqueta, y jamás se suman entre sí. Los CUP
+// van redondeados con miles separados; las demás, símbolo + cifra con
+// hasta dos decimales y su código (v1.9.28).
+function fmtMoneda(n, moneda) {
+  moneda = monedaValida(moneda) || "USD";
+  if (moneda === "CUP") return miles(n) + " CUP";
+  if (moneda === "USD") return fmtUSD(n);
+  const v = Number(n);
+  const txt = Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100).replace(".", ",");
+  return simboloMoneda(moneda) + txt + " " + moneda;
+}
 function normNombrePC(t) {
   return String(t || "").trim().toLocaleLowerCase("es")
     .normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
@@ -2449,7 +3085,7 @@ function precioCatalogoPC(nombre) {
 // ------------------------------------------------------------- v1.7
 // Trabajadores, gastos de la sesión y Resultado del mes: la misma
 // lógica que en el teléfono. Cada trabajador cobra por foto, por
-// sesión o por mes (Configuración), en USD o en CUP; la sesión puede
+// sesión o por mes (Configuración), en una o dos monedas; la sesión puede
 // traer sus fotos propias por trabajador y su salario propio para los
 // de por sesión. Los costes de impresión salen del catálogo de
 // precios ACTUAL, por nombre normalizado.
@@ -2500,7 +3136,7 @@ function gastosSesionPC(s) {
     nPiezas += cant;
     const cat = precioCatalogoPC(p.nombre);
     if (cat && cat.precio != null) {
-      if (cat.moneda === "CUP") impCUP += Number(cat.precio) * cant; else impUSD += Number(cat.precio) * cant;
+      if (cat.moneda === moneda2()) impCUP += Number(cat.precio) * cant; else impUSD += Number(cat.precio) * cant;
     } else {
       const k = normNombrePC(p.nombre);
       if (!sin[k]) sin[k] = { nombre: p.nombre, cant: 0 };
@@ -2526,7 +3162,7 @@ function gastosBandHTMLPC(ses) {
   let filas = "";
   g.trab.lineas.forEach(l => {
     filas += fila(esc(l.t.rol || "Trabajador") + " · " + esc(l.t.nombre),
-      (Number(l.t.precio) || 0) > 0 ? fmtMoneda(l.coste, l.t.moneda) : "—");
+      (Number(l.t.precio) || 0) > 0 ? fmtMoneda(l.coste, l.moneda) : "—");
     if (l.t.forma === "foto" && (Number(l.t.precio) || 0) > 0)
       filas += '<div class="gsub">' + l.fotos + " fotos × " + fmtTarifaPC(Number(l.t.precio)) + "</div>";
     if (l.editado)
@@ -2540,8 +3176,8 @@ function gastosBandHTMLPC(ses) {
   if (ses.precio_total != null) {
     const gan = Number(ses.precio_total) - g.totUSD;
     filas += '<div class="crow" style="border-top:1px solid #EEF1F5;margin-top:4px;padding-top:9px"><span class="k" style="color:var(--texto);font-weight:600">Ganancia de la sesión</span>' +
-      '<span class="v" style="font-size:17px;color:' + (gan < 0 ? "#DC2626" : "#15803D") + '">' + fmtUSD(gan) + "</span></div>" +
-      '<div class="gsub">Lo contratado (' + fmtUSD(ses.precio_total) + ") menos los gastos</div>";
+      '<span class="v" style="font-size:17px;color:' + (gan < 0 ? "#DC2626" : "#15803D") + '">' + fmtM1(gan) + "</span></div>" +
+      '<div class="gsub">Lo contratado (' + fmtM1(ses.precio_total) + ") menos los gastos</div>";
   }
   return '<div class="field"><label>Gastos de esta sesión</label><div style="border:1px solid #E3E7EE;border-radius:14px;padding:13px 15px">' +
     filas + avisoSinPrecioHTMLPC(g.sinPrecio) + "</div></div>";
@@ -2557,8 +3193,11 @@ function resultadoMesPC(mes) {
     impUSD += g.impUSD; impCUP += g.impCUP; nConPrecio += g.nConPrecio;
     g.trab.lineas.forEach(l => {
       if (l.coste <= 0) return;
-      const k = l.t.id;
-      if (!porTrab[k]) porTrab[k] = { t: l.t, coste: 0, fotos: 0, sesiones: 0 };
+      // v1.12: el mismo trabajador puede cobrar en monedas distintas
+      // dentro del mes (moneda elegida por sesión): se suma por
+      // trabajador Y moneda, sin mezclarlas.
+      const k = l.t.id + "|" + l.moneda;
+      if (!porTrab[k]) porTrab[k] = { t: l.t, moneda: l.moneda, coste: 0, fotos: 0, sesiones: 0 };
       porTrab[k].coste += l.coste;
       porTrab[k].fotos += l.fotos;
       if (l.t.forma === "sesion") porTrab[k].sesiones += 1;
@@ -2573,28 +3212,29 @@ function resultadoMesPC(mes) {
   // una sesión concreta: es su salario del mes.
   trabajadoresPC().forEach(t => {
     if (t.forma !== "mes" || !(Number(t.precio) > 0)) return;
-    if (!porTrab[t.id]) porTrab[t.id] = { t, coste: 0, fotos: 0, sesiones: 0 };
-    porTrab[t.id].coste += Number(t.precio);
-    porTrab[t.id].esMes = true;
+    const kMes = t.id + "|" + (monedaValida(t.moneda) || moneda1());
+    if (!porTrab[kMes]) porTrab[kMes] = { t, moneda: monedaValida(t.moneda) || moneda1(), coste: 0, fotos: 0, sesiones: 0 };
+    porTrab[kMes].coste += Number(t.precio);
+    porTrab[kMes].esMes = true;
   });
   const filasTrab = Object.values(porTrab).filter(x => x.coste > 0)
-    .sort((a, b) => (a.t.rol + a.t.nombre).localeCompare(b.t.rol + b.t.nombre, "es"));
-  const trabUSD = filasTrab.filter(x => x.t.moneda !== "CUP").reduce((n, x) => n + x.coste, 0);
-  const trabCUP = filasTrab.filter(x => x.t.moneda === "CUP").reduce((n, x) => n + x.coste, 0);
+    .sort((a, b) => (a.t.rol + a.t.nombre + a.moneda).localeCompare(b.t.rol + b.t.nombre + b.moneda, "es"));
+  const trabUSD = filasTrab.filter(x => x.moneda !== moneda2()).reduce((n, x) => n + x.coste, 0);
+  const trabCUP = filasTrab.filter(x => x.moneda === moneda2()).reduce((n, x) => n + x.coste, 0);
   return { cobrado, impUSD, impCUP, nConPrecio, sinPrecio: Object.values(sin),
     filasTrab, trabUSD, trabCUP, ganancia: cobrado - impUSD - trabUSD };
 }
 function resultadoMesHTMLPC(mes) {
   const r = resultadoMesPC(mes);
   const fila = (k, v) => '<div class="crow"><span class="k">' + k + '</span><span class="v">' + v + "</span></div>";
-  let filas = fila(ICONO_DOC_PC + "Cobrado del mes", fmtUSD(r.cobrado));
-  filas += fila(ICONO_IMP_PC + "Gasto de impresión", r.impUSD > 0 ? "− " + fmtUSD(r.impUSD) : fmtUSD(0));
+  let filas = fila(ICONO_DOC_PC + "Cobrado del mes", fmtM1(r.cobrado));
+  filas += fila(ICONO_IMP_PC + "Gasto de impresión", r.impUSD > 0 ? "− " + fmtM1(r.impUSD) : fmtM1(0));
   if (r.nConPrecio > 0) filas += '<div class="gsub">' + r.nConPrecio + " piezas · con los costos de tu catálogo de precios</div>";
-  const usd = r.filasTrab.filter(x => x.t.moneda !== "CUP");
+  const usd = r.filasTrab.filter(x => x.moneda !== moneda2());
   if (usd.length) {
     filas += '<div class="gsub" style="margin-top:8px;font-weight:600;color:var(--tenue)">Trabajadores</div>';
     usd.forEach(x => {
-      filas += fila(ICONO_ED_PC + esc(x.t.rol || "Trabajador") + " · " + esc(x.t.nombre), "− " + fmtUSD(x.coste));
+      filas += fila(ICONO_ED_PC + esc(x.t.rol || "Trabajador") + " · " + esc(x.t.nombre), "− " + fmtMoneda(x.coste, x.moneda));
       if (x.esMes) filas += '<div class="gsub">Salario del mes</div>';
       else if (x.t.forma === "foto") filas += '<div class="gsub">' + x.fotos + " fotos × " + fmtTarifaPC(Number(x.t.precio)) + "</div>";
       else if (x.t.forma === "sesion") filas += '<div class="gsub">' + x.sesiones + (x.sesiones === 1 ? " sesión" : " sesiones") + " × " + fmtTarifaPC(Number(x.t.precio)) + "</div>";
@@ -2603,12 +3243,12 @@ function resultadoMesHTMLPC(mes) {
   const gan = r.ganancia;
   filas += '<div class="crow" style="border-top:1px solid #EEF1F5;margin-top:4px;padding-top:10px;align-items:center"><span class="k" style="color:' +
     (gan < 0 ? "#DC2626" : "#15803D") + ';font-weight:600">' + ICONO_CHECK_PC + 'Ganancia real</span>' +
-    '<span class="v" style="font-size:20px;color:' + (gan < 0 ? "#DC2626" : "#15803D") + '">' + fmtUSD(gan) + "</span></div>";
+    '<span class="v" style="font-size:20px;color:' + (gan < 0 ? "#DC2626" : "#15803D") + '">' + fmtM1(gan) + "</span></div>";
   let extra = avisoSinPrecioHTMLPC(r.sinPrecio);
   const partesCUP = [];
-  if (r.impCUP > 0) partesCUP.push(fmtMoneda(r.impCUP, "CUP") + " de impresión");
-  if (r.trabCUP > 0) partesCUP.push(fmtMoneda(r.trabCUP, "CUP") + " de trabajadores");
-  if (partesCUP.length) extra += '<div class="cupfila">En CUP: <b>' + partesCUP.join(" · ") + "</b> (aparte, no se resta)</div>";
+  if (r.impCUP > 0) partesCUP.push(fmtMoneda(r.impCUP, moneda2()) + " de impresión");
+  if (r.trabCUP > 0) partesCUP.push(fmtMoneda(r.trabCUP, moneda2()) + " de trabajadores");
+  if (partesCUP.length) extra += '<div class="cupfila">En ' + moneda2() + ': <b>' + partesCUP.join(" · ") + "</b> (aparte, no se resta)</div>";
   return '<div class="card tarj" style="--sc:var(--acento);margin-top:14px"><h3 style="display:flex;align-items:center;gap:9px"><span class="cic" style="background:var(--tarjeta2);color:var(--suave);width:30px;height:30px">' +
     ICONO_CALC_PC + "</span>Resultado del mes</h3>" + filas + extra + "</div>";
 }
@@ -2636,7 +3276,7 @@ function piezasSinEnvioPC() {
 function totalesImpresionPC(lineas) {
   const t = { USD: 0, CUP: 0 };
   (lineas || []).forEach(l => {
-    const m = l.moneda === "CUP" ? "CUP" : "USD";
+    const m = l.moneda === moneda2() ? "CUP" : "USD";
     t[m] += (Number(l.precio) || 0) * (Number(l.cantidad) || 1);
   });
   return t;
@@ -2647,14 +3287,16 @@ function sumaMonedasPC(envs) {
     const t = totalesImpresionPC(v.lineas);
     imp.USD += t.USD; imp.CUP += t.CUP;
     const mc = Number(v.mensajero_cantidad) || 0;
-    if (mc > 0) men[v.mensajero_moneda === "USD" ? "USD" : "CUP"] += mc;
+    if (mc > 0) men[v.mensajero_moneda === moneda1() ? "USD" : "CUP"] += mc;
   });
   return { imp, men };
 }
 function cifrasHTMLPC(t) {
+  // Las claves «USD» y «CUP» son los dos cubos: el primero es la
+  // primera moneda elegida y el segundo, la segunda (v1.9.28).
   const f = [];
-  if (t.USD) f.push(fmtMoneda(t.USD, "USD"));
-  if (t.CUP) f.push(fmtMoneda(t.CUP, "CUP"));
+  if (t.USD) f.push(fmtMoneda(t.USD, moneda1()));
+  if (t.CUP && haySegundaMoneda()) f.push(fmtMoneda(t.CUP, moneda2()));
   return f.length ? f.join("<br>") : "—";
 }
 function filasTotPC(t, mensajero, monMen) {
@@ -2724,7 +3366,7 @@ function envioCardPC(v) {
     h += '<div class="sec-t" style="margin:12px 0 2px">' + esc(ses ? (ses.cliente || ses.tipo || "Sesión") : "Sesión") + "</div>" + ls.map(linHTML).join("");
   });
   if (sueltas.length) h += '<div class="sec-t" style="margin:12px 0 2px">Añadidas a mano</div>' + sueltas.map(linHTML).join("");
-  h += '<div class="envtot">' + filasTotPC(t, Number(v.mensajero_cantidad) || 0, v.mensajero_moneda || "CUP") + "</div>"; }
+  h += '<div class="envtot">' + filasTotPC(t, Number(v.mensajero_cantidad) || 0, monedaValida(v.mensajero_moneda) || moneda2() || moneda1()) + "</div>"; }
   h += '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">' +
     (!v.pagado ? '<button title="Marcar el envío como pagado" class="btn small" data-pagar="' + v.id + '">Marcar pagado</button>' : "") +
     (v.copia_modo === "manual" && v.copia_estado !== "hecha"
@@ -2831,10 +3473,10 @@ function historialEnviosHTMLPC() {
       sueltas.forEach(l => { det += '<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #EEF1F5"><span>' + esc(l.nombre) + '</span><span>×' + (l.cantidad || 1) + "</span></div>"; });
       const t = totalesImpresionPC(v.lineas);
       det += '<div style="margin-top:8px;font-size:14px"><b style="color:var(--tenue);font-size:12px;text-transform:uppercase;letter-spacing:.5px">Mensajero</b> &nbsp;' +
-        ((Number(v.mensajero_cantidad) || 0) > 0 ? fmtMoneda(Number(v.mensajero_cantidad), v.mensajero_moneda || "CUP") : "—") +
+        ((Number(v.mensajero_cantidad) || 0) > 0 ? fmtMoneda(Number(v.mensajero_cantidad), monedaValida(v.mensajero_moneda) || moneda2() || moneda1()) : "—") +
         '&nbsp;&nbsp; <b style="color:var(--tenue);font-size:12px;text-transform:uppercase;letter-spacing:.5px">Pago</b> &nbsp;' + (v.pagado ? "Pagado" : "Pendiente") +
         '&nbsp;&nbsp; <b style="color:var(--tenue);font-size:12px;text-transform:uppercase;letter-spacing:.5px">Copia de fotos</b> &nbsp;' + esc(copiaTxtHistorialPC(v) || "—") + "</div>";
-      det += '<div class="envtot">' + filasTotPC(t, Number(v.mensajero_cantidad) || 0, v.mensajero_moneda || "CUP") + "</div>";
+      det += '<div class="envtot">' + filasTotPC(t, Number(v.mensajero_cantidad) || 0, monedaValida(v.mensajero_moneda) || moneda2() || moneda1()) + "</div>";
       det += '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' +
         '<button title="Abrir el envío" class="btn small" onclick="cerrarModal();abrirModalEnvio(\'' + v.id + "')\">Abrir el envío</button>" +
         (!v.pagado ? '<button title="Marcar el envío como pagado" class="btn sec small" data-hist-pagar="' + v.id + '">Marcar pagado</button>' : "") +
@@ -2883,7 +3525,7 @@ async function borrarEnvioPC(id) {
 // -------------------------------------------------- Modal de envío
 let envioEditPC = null;
 let formEnvioPC = [];       // líneas de trabajo, como en el teléfono
-let formEnvioMenPC = { cantidad: "", moneda: "CUP" };
+let formEnvioMenPC = { cantidad: "", moneda: moneda2() || moneda1() };
 let linKeyPC = 0;
 // Modo de copia por envío (v1.9.3): 'auto' = copia el programa,
 // 'manual' = lo copia Liesky a mano. El deslizador del editor manda.
@@ -2979,7 +3621,7 @@ async function reintentarCopiaPC(id) {
 function ultimoMensajeroPC() {
   const cn = parseFloat(String(S.ajustes.ultimo_mensajero || "").replace(",", "."));
   if (isNaN(cn) || cn <= 0) return null;
-  return { cantidad: cn, moneda: S.ajustes.ultimo_mensajero_moneda === "USD" ? "USD" : "CUP" };
+  return { cantidad: cn, moneda: monedaValida(S.ajustes.ultimo_mensajero_moneda) || moneda2() || moneda1() };
 }
 async function abrirModalEnvio(id) {
   envioEditPC = id || null;
@@ -3000,24 +3642,24 @@ async function abrirModalEnvio(id) {
       const propia = en ? (en.lineas || []).find(l => l.pieza === pz.id) : null;
       if (propia) {
         formEnvioPC.push({ k: "l" + (++linKeyPC), sesion_id: ses.id, pieza: pz.id,
-          nombre: propia.nombre, precio: propia.precio, moneda: propia.moneda === "CUP" ? "CUP" : "USD",
+          nombre: propia.nombre, precio: propia.precio, moneda: monedaValida(propia.moneda) || moneda1(),
           cantidad: propia.cantidad || 1, marcada: true });
       } else if ((pz.estado === "Pendiente" || pz.estado === "En impresión") && !enEnvios.has(pz.id)) {
         const cat = precioCatalogoPC(pz.nombre);
         formEnvioPC.push({ k: "l" + (++linKeyPC), sesion_id: ses.id, pieza: pz.id,
-          nombre: pz.nombre, precio: cat ? cat.precio : "", moneda: cat ? (cat.moneda === "CUP" ? "CUP" : "USD") : "USD",
+          nombre: pz.nombre, precio: cat ? cat.precio : "", moneda: cat ? (monedaValida(cat.moneda) || moneda1()) : "USD",
           cantidad: pz.cantidad || 1, marcada: false });
       }
     });
   });
   if (en) (en.lineas || []).filter(l => !l.pieza).forEach(l =>
     formEnvioPC.push({ k: "l" + (++linKeyPC), sesion_id: null, pieza: null,
-      nombre: l.nombre, precio: l.precio, moneda: l.moneda === "CUP" ? "CUP" : "USD",
+      nombre: l.nombre, precio: l.precio, moneda: monedaValida(l.moneda) || moneda1(),
       cantidad: l.cantidad || 1, marcada: true }));
-  if (en) formEnvioMenPC = { cantidad: en.mensajero_cantidad ? String(en.mensajero_cantidad) : "", moneda: en.mensajero_moneda === "USD" ? "USD" : "CUP" };
+  if (en) formEnvioMenPC = { cantidad: en.mensajero_cantidad ? String(en.mensajero_cantidad) : "", moneda: monedaValida(en.mensajero_moneda) || moneda2() || moneda1() };
   else {
     const u = ultimoMensajeroPC();
-    formEnvioMenPC = { cantidad: u ? String(u.cantidad) : "", moneda: u ? u.moneda : "CUP" };
+    formEnvioMenPC = { cantidad: u ? String(u.cantidad) : "", moneda: (u && monedaValida(u.moneda)) || moneda2() || moneda1() };
   }
   // Fotos guardadas de este envío (v1.9.3): al reabrir un envío
   // automático con la copia general encendida, cada línea enseña
@@ -3037,7 +3679,7 @@ function lineaEnvioPC(l) {
   if (l.marcada) {
     h += '<div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap">' +
       '<input class="precio-in" data-precio="' + l.k + '" type="number" min="0" step="any" placeholder="0" aria-label="Precio de ' + esc(l.nombre) + '" value="' + precioTxt + '">' +
-      '<select class="moneda-sel" data-moneda="' + l.k + '"><option value="USD"' + (l.moneda === "USD" ? " selected" : "") + '>USD</option><option value="CUP"' + (l.moneda === "CUP" ? " selected" : "") + ">CUP</option></select>" +
+      '<select class="moneda-sel" data-moneda="' + l.k + '">' + opcionesMonedaHTML(l.moneda) + "</select>" +
       (cat ? '<span style="font-size:12px;font-weight:600;color:var(--acento-boton)">del catálogo</span>' : "") + "</div>";
   } else if (cat) {
     h += '<div style="font-size:13px;font-weight:600;color:var(--acento-boton);margin-top:2px">' + fmtMoneda(cat.precio, cat.moneda) + " · del catálogo</div>";
@@ -3121,13 +3763,12 @@ function modalEnvioHTML() {
     '<div style="display:flex;gap:7px;align-items:flex-end;flex-wrap:wrap">' +
     '<div class="field" style="flex:2;min-width:140px;margin-bottom:0"><label for="em-nombre">Producto</label><input type="text" id="em-nombre" placeholder="Producto" style="flex:2;min-width:140px;padding:10px 11px;border:1.5px solid #D8DEE8;border-radius:11px;font-size:15px;font-weight:600;color:var(--texto);background:#fff"></div>' +
     '<div class="field" style="flex:none;width:84px;margin-bottom:0"><label for="em-precio">Precio</label><input class="precio-in" id="em-precio" type="number" min="0" step="any" placeholder="0"></div>' +
-    '<select class="moneda-sel" id="em-moneda"><option value="USD">USD</option><option value="CUP">CUP</option></select>' +
+    '<select class="moneda-sel" id="em-moneda">' + opcionesMonedaHTML(moneda1()) + "</select>" +
     '<button title="Añadir una línea al envío" class="btn sec small" id="em-add">Añadir</button></div>' +
     '<div class="sec-t" style="margin:16px 0 8px">Mensajero</div>' +
     '<div style="display:flex;gap:9px;align-items:flex-end;flex-wrap:wrap">' +
     '<div class="field" style="flex:none;width:150px;margin-bottom:0"><label for="em-men">Cuánto cobra</label><input type="number" min="0" step="any" id="em-men" placeholder="0" value="' + esc(formEnvioMenPC.cantidad) + '" style="width:150px;padding:10px 11px;border:1.5px solid #D8DEE8;border-radius:11px;font-size:15px;font-weight:600;color:var(--texto);background:#fff"></div>' +
-    '<span class="seg"><button title="Elegir CUP como moneda" type="button" data-menmon="CUP" class="' + (formEnvioMenPC.moneda === "CUP" ? "on" : "") + '">CUP</button>' +
-    '<button title="Elegir USD como moneda" type="button" data-menmon="USD" class="' + (formEnvioMenPC.moneda === "USD" ? "on" : "") + '">USD</button></span>' +
+    '<span class="seg">' + monedasPar().map(m => '<button title="Elegir ' + m + ' como moneda" type="button" data-menmon="' + m + '" class="' + (formEnvioMenPC.moneda === m ? "on" : "") + '">' + m + "</button>").join("") + "</span>" +
     (u && !editando ? '<span style="font-size:13px;color:var(--suave)">Último: ' + fmtMoneda(u.cantidad, u.moneda) + "</span>" : "") + "</div>";
   h += '<div id="em-totales" style="margin-top:16px"></div>';
   h += '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px">' +
@@ -3216,7 +3857,7 @@ function enlazarModalEnvio() {
     const precio = parseFloat(String($("#em-precio").value).replace(",", "."));
     if (!nombre) { avisoTexto("Escribe el nombre del producto a añadir."); return; }
     formEnvioPC.push({ k: "l" + (++linKeyPC), sesion_id: null, pieza: null, nombre,
-      precio: isNaN(precio) ? 0 : precio, moneda: $("#em-moneda").value === "CUP" ? "CUP" : "USD",
+      precio: isNaN(precio) ? 0 : precio, moneda: monedaValida($("#em-moneda").value) || moneda1(),
       cantidad: 1, marcada: true });
     repintarModalEnvio();
   });
@@ -3240,7 +3881,7 @@ async function guardarEnvioPC() {
   if (!marcadas.length) { avisoTexto("Marca al menos una pieza o añade una línea a mano."); return; }
   const lineas = marcadas.map(l => ({
     sesion_id: l.sesion_id || null, pieza: l.pieza || null, nombre: l.nombre,
-    precio: Number(l.precio) || 0, moneda: l.moneda === "CUP" ? "CUP" : "USD",
+    precio: Number(l.precio) || 0, moneda: monedaValida(l.moneda) || moneda1(),
     cantidad: Math.max(1, parseInt(l.cantidad) || 1)
   }));
   const men = parseFloat(String(formEnvioMenPC.cantidad).replace(",", ".")) || 0;
@@ -3319,7 +3960,7 @@ function volverDePreciosPC() {
   cambiarVistaPC(preciosOrigenPC === "config" ? "config" : "impresion");
 }
 let formPrecioPC = undefined;   // id del precio abierto en la ventana; null: precio nuevo
-let precioMonedaPC = "USD";
+let precioMonedaPC = moneda1();
 function vistaPrecios() {
   const c = $("#contenido");
   const lista = preciosPC().slice().sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
@@ -3335,7 +3976,7 @@ function vistaPrecios() {
     html += '<div class="empty">Todavía no tienes precios en el catálogo.</div>';
   } else {
     html += '<div class="card" style="padding:6px 20px;margin-top:16px"><table><tr><th>Nombre</th><th>Precio</th><th>Moneda</th><th></th></tr>' +
-      lista.map(p => "<tr><td>" + esc(p.nombre) + "</td><td><b>" + fmtMoneda(Number(p.precio) || 0, p.moneda).replace(" USD", "").replace(" CUP", "") + "</b></td><td>" + p.moneda + "</td>" +
+      lista.map(p => "<tr><td>" + esc(p.nombre) + "</td><td><b>" + fmtMoneda(Number(p.precio) || 0, p.moneda).replace(/ [A-Z]{3}$/, "") + "</b></td><td>" + p.moneda + "</td>" +
         '<td style="text-align:right;white-space:nowrap"><button title="Editar este precio" class="btn sec small" onclick="editarPrecioPC(\'' + p.id + "')\">Editar</button> " +
         '<button title="Eliminar este precio" class="btn danger small" data-conf="precio:' + p.id + '" onclick="borrarPrecioPC(this,\'' + p.id + "')\">Eliminar</button></td></tr>").join("") +
       "</table></div>";
@@ -3348,21 +3989,18 @@ function abrirPrecioPC(id) {
   // oferta nueva — campos a tamaño normal, Guardar y Cancelar.
   const p = id ? preciosPC().find(x => x.id === id) : null;
   formPrecioPC = id || null;
-  precioMonedaPC = p && p.moneda === "CUP" ? "CUP" : "USD";
+  precioMonedaPC = p && monedaValida(p.moneda) || moneda1();
   abrirModal("<h2>" + (p ? "Editar precio" : "Precio nuevo") + "</h2>" +
     '<div class="field"><label for="fp-nombre">Nombre del producto</label>' +
     '<input type="text" id="fp-nombre" value="' + (p ? esc(p.nombre) : "") + '" placeholder="Ej.: Foto 20×24"></div>' +
     '<div style="display:flex;gap:12px;flex-wrap:wrap"><div class="field" style="flex:1;min-width:140px"><label>Precio</label>' +
     '<input type="number" min="0" step="any" id="fp-precio" value="' + (p && p.precio !== null && p.precio !== undefined ? String(p.precio) : "") + '"></div>' +
     '<div class="field"><label>Moneda</label><span class="seg">' +
-    '<button title="Elegir USD como moneda" type="button" id="fp-usd" class="' + (precioMonedaPC === "USD" ? "on" : "") + '">USD</button>' +
-    '<button title="Elegir CUP como moneda" type="button" id="fp-cup" class="' + (precioMonedaPC === "CUP" ? "on" : "") + '">CUP</button></span></div></div>' +
+    monedasPar().map(m => '<button title="Elegir ' + m + ' como moneda" type="button" id="fp-' + m.toLowerCase() + '" class="' + (precioMonedaPC === m ? "on" : "") + '">' + m + "</button>").join("") + "</span></div></div>" +
     '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">' +
     '<button title="Cerrar sin guardar" class="btn sec" onclick="cerrarModal()">Cancelar</button>' +
     '<button title="Guardar el precio" class="btn" onclick="guardarPrecioPC()">Guardar</button></div>');
-  const bu = $("#fp-usd"), bc = $("#fp-cup");
-  if (bu) bu.addEventListener("click", () => { precioMonedaPC = "USD"; bu.classList.add("on"); bc.classList.remove("on"); });
-  if (bc) bc.addEventListener("click", () => { precioMonedaPC = "CUP"; bc.classList.add("on"); bu.classList.remove("on"); });
+  monedasPar().forEach(m => { const b = $("#fp-" + m.toLowerCase()); if (b) b.addEventListener("click", () => { precioMonedaPC = m; $$("[id^='fp-']").forEach(x => x.classList.toggle("on", x === b)); }); });
   const inp = $("#fp-nombre"); if (inp) inp.focus();
 }
 function editarPrecioPC(id) { abrirPrecioPC(id); }
@@ -3593,7 +4231,7 @@ let formOfertasBase = new Set();
 let formEditando = false;
 // Pago de reserva (v1.6): cantidad (texto del campo; vacío = sin
 // reserva), moneda e interruptor de pagada.
-let formReservaPC = { cantidad: "", moneda: "USD", pagada: false };
+let formReservaPC = { cantidad: "", moneda: moneda1(), pagada: false, contratoPagado: false, agendada: true };
 let formFotosTocadoPC = false; // «Fotos a editar» corregido a mano en el modal
 function reservaHTMLPC() {
   const r = formReservaPC;
@@ -3604,18 +4242,33 @@ function reservaHTMLPC() {
     '<div class="grid2" style="margin-top:12px"><div class="field" style="margin-bottom:0"><label for="f-reserva-cantidad">Cantidad</label>' +
     '<input type="number" min="0" step="any" id="f-reserva-cantidad" value="' + esc(r.cantidad) + '" placeholder="Sin reserva" onchange="formReservaPC.cantidad=this.value;visBtnCompPC()"></div>' +
     '<div class="field" style="margin-bottom:0"><label>Moneda</label><span class="seg2">' +
-    '<button title="Elegir USD como moneda" type="button" class="' + (r.moneda === "USD" ? "on" : "") + '" onclick="reservaMonedaPC(\'USD\')">USD</button>' +
-    '<button title="Elegir CUP como moneda" type="button" class="' + (r.moneda === "CUP" ? "on" : "") + '" onclick="reservaMonedaPC(\'CUP\')">CUP</button></span></div></div>' +
+    monedasPar().map(m => '<button title="Elegir ' + m + ' como moneda" type="button" class="' + (r.moneda === m ? "on" : "") + '" onclick="reservaMonedaPC(\'' + m + '\')">' + m + "</button>").join("") + "</span></div></div>" +
     '<div class="nota-b">Lo que el cliente paga por reservar su día. Anota la cantidad y si ya la pagó o queda pendiente.</div>' +
-    '<div id="f-reserva-btncomp" style="margin-top:12px' + ((parseFloat(String(r.cantidad).replace(",", ".")) || 0) > 0 ? '' : ';display:none') + '"><button title="Compartir el comprobante de reserva" type="button" class="btn" onclick="guardarYComprobantePC()">Compartir comprobante de reserva</button></div>' +
+    // v1.14: interruptor «Contrato pagado», junto a la reserva.
+    '<div style="display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--borde)"><div style="flex:1;min-width:0">' +
+    '<div style="font-weight:600;font-size:15px">Contrato pagado</div>' +
+    '<div style="font-size:13px;color:var(--tenue);line-height:1.5;margin-top:2px">Cuando el cliente ya pagó todo lo contratado; la factura sale con la línea verde y pendiente en cero.</div></div>' +
+    '<button title="Contrato pagado" type="button" class="ios26' + (r.contratoPagado ? " on" : "") + '" role="switch" aria-checked="' + r.contratoPagado + '" aria-label="Contrato pagado" onclick="contratoPagadoPC()"></button></div>' +
+    // v1.14: el comprobante sale en Agendada aunque no haya cantidad.
+    '<div id="f-reserva-btncomp" style="margin-top:12px' + (r.agendada ? '' : ';display:none') + '"><button title="Compartir el comprobante de reserva" type="button" class="btn" onclick="guardarYComprobantePC()">Compartir comprobante de reserva</button></div>' +
     '</div>';
 }
 // El botón del comprobante se enseña u oculta SIN repintar el bloque:
 // repintar al perder el foco el campo de cantidad se comería el toque
 // siguiente (el interruptor de pagada, por ejemplo).
 function visBtnCompPC() {
+  // v1.14: visible solo en Agendada; manda el selector de estado.
   const w = document.getElementById("f-reserva-btncomp");
-  if (w) w.style.display = (parseFloat(String(formReservaPC.cantidad).replace(",", ".")) || 0) > 0 ? "" : "none";
+  if (!w) return;
+  const sel = document.getElementById("f-estado");
+  const agendada = sel ? !sel.value : formReservaPC.agendada;
+  w.style.display = agendada ? "" : "none";
+}
+function contratoPagadoPC() {
+  formReservaPC.contratoPagado = !formReservaPC.contratoPagado;
+  repintarReservaPC();
+  const lin = document.getElementById("f-contrato-pagado-line");
+  if (lin) lin.style.display = formReservaPC.contratoPagado ? "" : "none";
 }
 // Interruptor «Tasa del día» de la ficha (v1.9.7): enseña u oculta el
 // campo de la tasa y refresca la línea del total en el acto, con la
@@ -3634,8 +4287,8 @@ function actTotalLineaPC() {
   const inp = document.getElementById("f-tasa");
   const t = inp ? (parseFloat(String(inp.value).replace(",", ".")) || 0) : tasa();
   el.textContent = "Total contratado: " + ((sw && sw.classList.contains("on") && t > 0)
-    ? fmtUSD(formTotalPC) + " o " + miles(formTotalPC * t) + " CUP"
-    : fmtUSD(formTotalPC));
+    ? fmtM1(formTotalPC) + " o " + fmtMon2(formTotalPC)
+    : fmtM1(formTotalPC));
 }
 let comprobanteTrasGuardarPC = false;
 async function guardarYComprobantePC() {
@@ -3677,7 +4330,7 @@ function ofertasFormHTML(eid) {
   const total = totalOfertasSelPC();
   let h = '<div class="field"><div class="of-secc">' +
     '<div class="cab"><span class="tt">Lo que contrató</span>' +
-    (formOfertasSel.size ? '<span class="tot">' + fmtUSD(total) + "</span>" : "") + "</div>" +
+    (formOfertasSel.size ? '<span class="tot">' + fmtM1(total) + "</span>" : "") + "</div>" +
     '<div class="of-cols"><div class="of-colmenu">' +
     '<button title="Añadir lo que contrató el cliente" type="button" class="of-menubar" onclick="alternarMenuOfertasPC()">' +
     '<span class="mas">' + SVG_MAS_PC + '</span><span class="tx">Añadir lo que contrató</span>' +
@@ -3687,7 +4340,7 @@ function ofertasFormHTML(eid) {
       const ya = formOfertasSel.has(o.id);
       return '<button title="Añadir o quitar esta oferta" type="button" class="of-op' + (ya ? " ya" : "") + '" onclick="toggleOfertaMenuPC(\'' + o.id + "')\">" +
         '<span class="nm"><span class="n">' + esc(o.nombre) + (ya ? '<span class="ya">Añadido</span>' : "") + "</span></span>" +
-        (o.precio != null ? '<span class="pr">' + fmtUSD(o.precio) + "</span>" : "") +
+        (o.precio != null ? '<span class="pr">' + fmtM1(o.precio) + "</span>" : "") +
         (ya ? '<span class="ok">' + SVG_OK_PC + "</span>" : '<span class="add">' + SVG_MAS_PC + "</span>") + "</button>";
     }).join("") + "</div>";
   }
@@ -3696,7 +4349,7 @@ function ofertasFormHTML(eid) {
     h += '<div class="of-vacio">Todavía nada. Abre el menú y elige lo que contrató el cliente.</div>';
   } else {
     h += [...formOfertasSel].map(oid => { const o = oferta(oid); return o ? filaEscogidaPC(o) : ""; }).join("") +
-      '<div class="of-totalrow"><span class="tl">Total contratado</span><span class="tv">' + fmtUSD(total) + "</span></div>";
+      '<div class="of-totalrow"><span class="tl">Total contratado</span><span class="tv">' + fmtM1(total) + "</span></div>";
   }
   h += "</div></div>";
   if (formEditando) {
@@ -3719,7 +4372,7 @@ function filaEscogidaPC(o) {
   return '<div class="fila-esc" style="border-left:3px solid #E3E9F0;padding-left:10px;margin:10px 0">' +
     '<div style="display:flex;align-items:baseline;gap:10px"><span style="flex:1;font-weight:600;color:var(--texto)">' + esc(o.nombre) +
     (c > 1 ? ' <span style="color:#15803D">×' + c + "</span>" : "") +
-    '</span><span style="font-weight:600;color:var(--texto)">' + (o.precio != null ? fmtUSD(o.precio * c) : "Sin precio") + "</span></div>" +
+    '</span><span style="font-weight:600;color:var(--texto)">' + (o.precio != null ? fmtM1(o.precio * c) : "Sin precio") + "</span></div>" +
     trae +
     '<div style="display:flex;align-items:center;gap:8px;margin-top:6px">' +
     '<span style="font-size:13px;color:var(--tenue);font-weight:600">Cantidad</span>' +
@@ -3838,7 +4491,8 @@ function repintarPiezasForm() {
   // fila enseña solo los controles, sin repetir el nombre).
   const conI = formPiezas.map((p, i) => ({ p, i }));
   const usados = new Set();
-  const fila = (p, i, fundida) => '<div class="pzrow">' +
+  const fila = (p, i, fundida, grupo) => '<div class="pzrow" data-pieza-form="' + i + '" data-grupo="' + esc(grupo || "sueltas") + '">' +
+    '<span class="pz-asa-pc" title="Arrastrar para cambiar el orden" aria-label="Arrastrar para cambiar el orden" onpointerdown="piezaFormArrastrarInicio(event,' + i + ')"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span>' +
     (fundida
       ? '<div style="flex:1;min-width:0"><span class="pchip">' + p.estado + "</span>" +
         (p.mia ? ' <span class="chip-mia">La hago yo</span>' : "") + "</div>"
@@ -3863,17 +4517,17 @@ function repintarPiezasForm() {
     }
     if (!propias.length && !fund) return;
     h += cab(esc(o.nombre).toUpperCase());
-    propias.forEach(x => { usados.add(x.i); h += fila(x.p, x.i, false); });
-    if (fund) { usados.add(fund.i); h += fila(fund.p, fund.i, true); }
+    propias.forEach(x => { usados.add(x.i); h += fila(x.p, x.i, false, "of:" + o.nombre); });
+    if (fund) { usados.add(fund.i); h += fila(fund.p, fund.i, true, "fund:" + fund.p.id); }
   });
   [...new Set(conI.filter(x => x.p.origen && x.p.origen !== "suelta" && !usados.has(x.i)).map(x => x.p.origen))].forEach(or => {
     h += cab("DE: " + esc(or).toUpperCase());
-    conI.filter(x => x.p.origen === or && !usados.has(x.i)).forEach(x => { usados.add(x.i); h += fila(x.p, x.i, false); });
+    conI.filter(x => x.p.origen === or && !usados.has(x.i)).forEach(x => { usados.add(x.i); h += fila(x.p, x.i, false, "huerf:" + or); });
   });
   const sueltas = conI.filter(x => (x.p.origen === "suelta" || !x.p.origen) && !usados.has(x.i));
   if (sueltas.length) {
     h += cab("PIEZAS SUELTAS");
-    sueltas.forEach(x => { h += fila(x.p, x.i, false); });
+    sueltas.forEach(x => { h += fila(x.p, x.i, false, "sueltas"); });
   }
   h += '<div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap"><span style="font-size:14px;font-weight:600;color:var(--tenue)">Pasar todas a:</span>' +
     '<select id="f-todas-estado" class="fin" style="padding:8px 10px">' +
@@ -3885,6 +4539,72 @@ function repintarPiezasForm() {
     '<div id="f-lista-cosas">' + listaCosasHTMLPC("piezas") + "</div>";
   cont.innerHTML = h;
   reaplicarConfirmacionesPC();
+}
+// Arrastrar piezas para cambiar el orden (v1.12): por el asa de
+// puntos, solo dentro de su grupo (las de cada oferta entre sí, las
+// huérfanas entre sí y las sueltas entre sí). El orden queda en
+// formPiezas y se guarda con la sesión al pulsar «Guardar sesión»,
+// como el resto del formulario; Presupuesto y el envío leen el
+// arreglo en ese orden.
+function moverPiezaEnGrupoPC(piezas, indice, indicesGrupo, destino) {
+  const grupo = indicesGrupo.map(i => piezas[i]).filter(Boolean);
+  const desde = indicesGrupo.indexOf(indice);
+  if (desde < 0 || destino < 0 || destino >= grupo.length || desde === destino) return false;
+  const [movida] = grupo.splice(desde, 1);
+  grupo.splice(destino, 0, movida);
+  indicesGrupo.forEach((pos, k) => { piezas[pos] = grupo[k]; });
+  return true;
+}
+let arrastrePiezaPC = null;
+function piezaFormArrastrarInicio(ev, indice) {
+  if (ev.button !== undefined && ev.button !== 0) return;
+  const asa = ev.currentTarget;
+  const fila = asa && asa.closest ? asa.closest("[data-pieza-form]") : null;
+  if (!fila) return;
+  const grupo = fila.dataset.grupo;
+  const filas = [...document.querySelectorAll("#f-piezas [data-pieza-form]")]
+    .filter(f => f.dataset.grupo === grupo);
+  if (filas.length < 2) return;
+  ev.preventDefault();
+  const rects = filas.map(f => f.getBoundingClientRect());
+  arrastrePiezaPC = { indice, filas, desde: filas.indexOf(fila), destino: filas.indexOf(fila),
+    y0: ev.clientY, alto: rects[filas.indexOf(fila)].height, centros: rects.map(r => r.top + r.height / 2) };
+  fila.classList.add("arrastrando");
+  fila.style.position = "relative"; fila.style.zIndex = "5";
+  filas.forEach(f => { if (f !== fila) f.style.transition = "transform .18s ease"; });
+  const mover = e2 => {
+    const a = arrastrePiezaPC; if (!a) return;
+    const dy = e2.clientY - a.y0;
+    fila.style.transform = "translateY(" + dy + "px)";
+    const centro = a.centros[a.desde] + dy;
+    let destino = a.desde;
+    a.centros.forEach((c, i) => { if (i > a.desde && centro > c) destino = i; });
+    for (let i = a.desde - 1; i >= 0; i--) { if (centro < a.centros[i]) destino = i; }
+    a.destino = destino;
+    a.filas.forEach((f, i) => {
+      if (i === a.desde) return;
+      let shift = 0;
+      if (a.desde < destino && i > a.desde && i <= destino) shift = -a.alto;
+      if (destino < a.desde && i >= destino && i < a.desde) shift = a.alto;
+      f.style.transform = shift ? "translateY(" + shift + "px)" : "";
+    });
+  };
+  const soltar = () => {
+    window.removeEventListener("pointermove", mover);
+    window.removeEventListener("pointerup", soltar);
+    window.removeEventListener("pointercancel", soltar);
+    const a = arrastrePiezaPC; arrastrePiezaPC = null;
+    if (!a) return;
+    const indices = a.filas.map(f => Number(f.dataset.piezaForm));
+    if (moverPiezaEnGrupoPC(formPiezas, a.indice, indices, a.destino)) {
+      const p = formPiezas[indices[a.destino]];
+      if (p) p.modificado = new Date().toISOString();
+    }
+    repintarPiezasForm();
+  };
+  window.addEventListener("pointermove", mover);
+  window.addEventListener("pointerup", soltar);
+  window.addEventListener("pointercancel", soltar);
 }
 function piezaFormMiaPC(i) {
   const p = formPiezas[i]; if (!p) return;
@@ -3931,14 +4651,17 @@ function piezaFormAnadirLibre() {
 // El formulario enseña siempre un primer campo y «+ Otro teléfono»
 // añade los que hagan falta; cada campo se puede quitar con su botón.
 function listaTelefonosPC(ses) {
-  if (!ses) return [""];
-  const l = Array.isArray(ses.telefonos) && ses.telefonos.length ? ses.telefonos
-    : (ses.telefono ? [ses.telefono] : []);
-  return l.length ? l.slice() : [""];
+  if (!ses) return [{ nombre: "", numero: "" }];
+  const l = normTelefonosListaPC(ses.telefonos, ses.telefono);
+  return l.length ? l : [{ nombre: "", numero: "" }];
 }
 function filaTelefonoPC(v) {
-  return '<div class="telrowpc"><input type="tel" class="f-tel" value="' +
-    String(v || "").replace(/"/g, "&quot;") + '" placeholder="Número de teléfono">' +
+  const t = normTelefonoPC(v);
+  const escAttr = x => String(x || "").replace(/"/g, "&quot;");
+  return '<div class="telrowpc"><input type="text" class="f-tel-nombre" value="' + escAttr(t.nombre) +
+    '" placeholder="Nombre" aria-label="Nombre de este teléfono (opcional)">' +
+    '<input type="tel" class="f-tel" value="' + escAttr(t.numero) +
+    '" placeholder="Número de teléfono" aria-label="Número de teléfono">' +
     '<button type="button" class="teldelpc" onclick="delTelRowPC(this)" title="Quitar este teléfono">×</button></div>';
 }
 function filasTelefonosPC(ses) { return listaTelefonosPC(ses).map(filaTelefonoPC).join(""); }
@@ -3950,11 +4673,14 @@ function delTelRowPC(btn) {
   const c = document.getElementById("f-telefonos");
   const fila = btn.closest(".telrowpc");
   if (!fila || !c) return;
-  if (c.querySelectorAll(".telrowpc").length <= 1) { fila.querySelector("input").value = ""; return; }
+  if (c.querySelectorAll(".telrowpc").length <= 1) { fila.querySelectorAll("input").forEach(i => { i.value = ""; }); return; }
   fila.remove();
 }
 function leerTelefonosPC() {
-  return [...document.querySelectorAll("#f-telefonos .f-tel")].map(i => i.value.trim()).filter(Boolean);
+  return [...document.querySelectorAll("#f-telefonos .telrowpc")]
+    .map(f => ({ nombre: (f.querySelector(".f-tel-nombre") || {}).value || "",
+                 numero: (f.querySelector(".f-tel") || {}).value || "" }))
+    .map(normTelefonoPC).filter(t => t.numero);
 }
 // --------------------------------- trabajadores en la sesión (v1.8)
 // Tarjeta FINA y contraída en el formulario: solo el resumen. Al
@@ -3973,11 +4699,11 @@ function resumenTrabFormPC() {
     // Las fotos efectivas: las propias de la asignación o, si no trae,
     // las del campo «Fotos a editar» del formulario (las de la sesión).
     const c = costeAsignacionPC({ fotos_editar: defFotos, ofertas_detalle: [] }, a, t);
-    if (t.moneda === "CUP") CUP += c; else USD += c;
+    if (monedaAsignacionPC(a, t) === moneda2()) CUP += c; else USD += c;
   });
   const partes = [];
-  if (USD > 0) partes.push(fmtMoneda(USD, "USD"));
-  if (CUP > 0) partes.push(fmtMoneda(CUP, "CUP"));
+  if (USD > 0) partes.push(fmtMoneda(USD, moneda1()));
+  if (CUP > 0) partes.push(fmtMoneda(CUP, moneda2()));
   return sel.length + (sel.length === 1 ? " seleccionado · " : " seleccionados · ") +
     (partes.length ? partes.join(" y ") + " de salarios" : "sin salarios");
 }
@@ -3998,7 +4724,8 @@ function abrirPanelTrabPC() {
     formTrabPanelPC[t.id] = {
       on: !!a,
       fotos: a && a.fotos != null ? String(a.fotos) : "",
-      importe: a && a.importe != null ? String(a.importe) : ""
+      importe: a && a.importe != null ? String(a.importe) : "",
+      moneda: monedaAsignacionPC(a, t)
     };
   });
   let fondo = document.getElementById("panel-trab-fondo");
@@ -4032,20 +4759,34 @@ function panelTrabFilasPC() {
     let extra = "";
     if (w.on && t.forma === "foto") {
       const f = w.fotos !== "" ? (parseInt(w.fotos, 10) || 0) : defFotos;
-      extra = '<div class="ptcampo"><label for="pt-fotos-' + t.id + '">Fotos a editar</label><input type="number" min="0" id="pt-fotos-' + t.id + '" value="' + w.fotos + '" placeholder="' + defFotos + '" oninput="panelTrabInputPC()">' +
+      extra = '<div class="ptcampo"><label for="pt-fotos-' + t.id + '">Fotos que edita en esta sesión</label><input type="number" min="0" id="pt-fotos-' + t.id + '" value="' + w.fotos + '" placeholder="' + defFotos + '" oninput="panelTrabInputPC()">' +
         ((Number(t.precio) || 0) > 0 ? '<span class="ptcalc" id="pt-calc-' + t.id + '">' + f + " × " + fmtTarifaPC(Number(t.precio)) + " = " + fmtMoneda(f * Number(t.precio), t.moneda) + "</span>" : "") + "</div>";
     }
     if (w.on && t.forma === "sesion") {
-      const cambiado = w.importe !== "" && Number(String(w.importe).replace(",", ".")) !== (Number(t.precio) || 0);
+      const monTrab = monedaValida(t.moneda) || moneda1();
+      // v1.12: la moneda del salario de esta sesión se elige aquí,
+      // entre las monedas configuradas de la aplicación.
+      const campoMoneda = haySegundaMoneda()
+        ? '<select class="ptmoneda" id="pt-moneda-' + t.id + '" aria-label="Moneda del salario de esta sesión" onchange="panelTrabInputPC()">' + opcionesMonedaSalarioHTMLPC(w.moneda || monTrab, monTrab) + "</select>"
+        : '<span class="ptcalc">' + monTrab + "</span>";
       extra = '<div class="ptcampo"><label for="pt-importe-' + t.id + '">Salario de esta sesión</label><input type="text" inputmode="decimal" id="pt-importe-' + t.id + '" value="' + w.importe + '" placeholder="' + fmtTarifaPC(Number(t.precio) || 0) + '" oninput="panelTrabInputPC()">' +
-        '<span class="ptcalc">' + (t.moneda === "CUP" ? "CUP" : "USD") + "</span></div>" +
-        '<div class="ptnota" id="pt-nota-' + t.id + '">' + (cambiado
-          ? "Normalmente " + fmtMoneda(Number(t.precio) || 0, t.moneda) + " · cambiado solo para esta sesión. Su salario de Configuración no se toca."
-          : "Normalmente " + fmtMoneda(Number(t.precio) || 0, t.moneda) + ".") + "</div>";
+        campoMoneda + "</div>" +
+        '<div class="ptnota" id="pt-nota-' + t.id + '">' + notaSalarioSesionPC(t, w) + "</div>";
     }
     return '<div class="ptrow"><span class="ptcheck"><button title="Trabaja en esta sesión" type="button" class="ios26 d' + (w.on ? " on" : "") + '" role="switch" aria-checked="' + w.on + '" aria-label="Trabaja en esta sesión" id="pt-on-' + t.id + '" onclick="this.classList.toggle(\'on\');panelTrabTogglePC()"><span class="txt"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 6.5 12 13 4.5"/></svg></span></button></span>' +
       '<div style="flex:1;min-width:0">' + cab + extra + "</div></div>";
   }).join("");
+}
+function notaSalarioSesionPC(t, w) {
+  const monTrab = monedaValida(t.moneda) || moneda1();
+  const monElegida = monedaValida(w.moneda) || monTrab;
+  const cambiado = (w.importe !== "" && Number(String(w.importe).replace(",", ".")) !== (Number(t.precio) || 0)) ||
+    monElegida !== monTrab;
+  if (!cambiado) return "Normalmente " + fmtMoneda(Number(t.precio) || 0, monTrab) + ".";
+  return "Normalmente " + fmtMoneda(Number(t.precio) || 0, monTrab) +
+    " · cambiado solo para esta sesión" +
+    (monElegida !== monTrab ? ": se paga en " + monElegida : "") +
+    ". Su salario de Configuración no se toca.";
 }
 function panelTrabLeerDOMPC() {
   if (!formTrabPanelPC) return;
@@ -4053,9 +4794,11 @@ function panelTrabLeerDOMPC() {
     const on = document.getElementById("pt-on-" + t.id);
     const fo = document.getElementById("pt-fotos-" + t.id);
     const im = document.getElementById("pt-importe-" + t.id);
+    const mo = document.getElementById("pt-moneda-" + t.id);
     if (on) formTrabPanelPC[t.id].on = on.classList.contains("on");
     if (fo) formTrabPanelPC[t.id].fotos = fo.value;
     if (im) formTrabPanelPC[t.id].importe = im.value;
+    if (mo) formTrabPanelPC[t.id].moneda = mo.value;
   });
 }
 function panelTrabTogglePC() { panelTrabLeerDOMPC(); repintarPanelTrabPC(); }
@@ -4072,12 +4815,7 @@ function panelTrabInputPC() {
       calc.textContent = f + " × " + fmtTarifaPC(Number(t.precio)) + " = " + fmtMoneda(f * Number(t.precio), t.moneda);
     }
     const nota = document.getElementById("pt-nota-" + t.id);
-    if (nota && t.forma === "sesion") {
-      const cambiado = w.importe !== "" && Number(String(w.importe).replace(",", ".")) !== (Number(t.precio) || 0);
-      nota.textContent = cambiado
-        ? "Normalmente " + fmtMoneda(Number(t.precio) || 0, t.moneda) + " · cambiado solo para esta sesión. Su salario de Configuración no se toca."
-        : "Normalmente " + fmtMoneda(Number(t.precio) || 0, t.moneda) + ".";
-    }
+    if (nota && t.forma === "sesion") nota.textContent = notaSalarioSesionPC(t, w);
   });
   repintarTotalPanelTrabPC();
 }
@@ -4097,12 +4835,13 @@ function repintarTotalPanelTrabPC() {
     let c = 0;
     if (t.forma === "foto") c = (w.fotos !== "" ? (parseInt(w.fotos, 10) || 0) : defFotos) * p;
     else if (t.forma === "sesion") c = w.importe !== "" ? (parseFloat(String(w.importe).replace(",", ".")) || 0) : p;
-    if (t.moneda === "CUP") CUP += c; else USD += c;
+    const monFila = t.forma === "sesion" ? (monedaValida(w.moneda) || monedaValida(t.moneda) || moneda1()) : t.moneda;
+    if (monFila === moneda2()) CUP += c; else USD += c;
   });
   const partes = [];
-  if (USD > 0) partes.push(fmtMoneda(USD, "USD"));
-  if (CUP > 0) partes.push(fmtMoneda(CUP, "CUP"));
-  el.textContent = partes.length ? partes.join(" · ") : "0 USD";
+  if (USD > 0) partes.push(fmtMoneda(USD, moneda1()));
+  if (CUP > 0) partes.push(fmtMoneda(CUP, moneda2()));
+  el.textContent = partes.length ? partes.join(" · ") : "0 " + moneda1();
 }
 function cerrarPanelTrabPC(aplicar) {
   const fondo = document.getElementById("panel-trab-fondo");
@@ -4113,9 +4852,14 @@ function cerrarPanelTrabPC(aplicar) {
         const w = formTrabPanelPC[t.id];
         const fv = parseInt(w.fotos, 10);
         const iv = parseFloat(String(w.importe).replace(",", "."));
-        return { tid: t.id,
+        const asig = { tid: t.id,
           fotos: t.forma === "foto" && w.fotos !== "" && !isNaN(fv) && fv >= 0 ? fv : null,
           importe: t.forma === "sesion" && w.importe !== "" && !isNaN(iv) && iv >= 0 ? iv : null };
+        // La moneda solo se guarda si la eligió distinta de la del
+        // trabajador para esta sesión (v1.12).
+        if (t.forma === "sesion" && monedaValida(w.moneda) &&
+            w.moneda !== (monedaValida(t.moneda) || moneda1())) asig.moneda = w.moneda;
+        return asig;
       });
     repintarTrabCardPC();
   }
@@ -4144,8 +4888,10 @@ function abrirSesion(sid) {
   // La reserva nace de la sesión que se edita (v1.6).
   formReservaPC = {
     cantidad: ses && ses.reserva_cantidad != null ? String(ses.reserva_cantidad) : "",
-    moneda: ses && ses.reserva_moneda === "CUP" ? "CUP" : "USD",
-    pagada: !!(ses && ses.reserva_pagada)
+    moneda: ses && monedaValida(ses.reserva_moneda) || moneda1(),
+    pagada: !!(ses && ses.reserva_pagada),
+    contratoPagado: !!(ses && ses.contrato_pagado),
+    agendada: !ses || !ses.estado_id
   };
   // El menú de ofertas nace cerrado; lo escogido se ve en su lista.
   formMenuAbiertoPC = false;
@@ -4162,28 +4908,31 @@ function abrirSesion(sid) {
     '<button title="Avanzar la sesión al siguiente estado" class="btn" onclick="pasoDesdeModal(\'' + ses.id + "',1)\">Avanzar" + SVG_CHEV_D + "</button>" +
     '<span style="flex:1"></span>' +
     '<button title="Imprimir la sesión" class="btn sec" onclick="imprimirSesion(\'' + ses.id + "')\">Imprimir sesión</button>" +
-    ((Number(ses.reserva_cantidad) || 0) > 0 ? '<button title="Ver el comprobante de reserva" class="btn" onclick="comprobanteReservaPC(\'' + ses.id + "')\">Comprobante de reserva</button>" : "") + "</div>" : "";
+    (!ses.estado_id ? '<button title="Ver el comprobante de reserva" class="btn" onclick="comprobanteReservaPC(\'' + ses.id + "')\">Comprobante de reserva</button>" : "") + "</div>" : "";
   const campoEstudio = variosEstudios()
     ? '<div class="field"><label>Estudio</label><select id="f-estudio" onchange="cambioEstudioForm()">' +
         estudios().map(x => '<option value="' + x.id + '"' + (x.id === eid ? " selected" : "") + ">" + x.nombre + "</option>").join("") + "</select></div>"
     : '<input type="hidden" id="f-estudio" value="' + eid + '"><div class="field"><label>Estudio</label><div style="padding:11px 13px;border:1.5px solid var(--borde);border-radius:12px;font-size:15px;font-weight:600;background:var(--campo);color:var(--texto)">' + e.nombre + "</div></div>";
   const hayOfertas = ofertasDe(eid).length > 0 || formOfertasSel.size > 0;
   formTotalPC = ses ? ses.precio_total : null;
-  const totalHTML = ses && ses.precio_total != null
+  const totalHTML = (ses && ses.precio_total != null
     ? '<div id="f-total-line" style="font-size:15px;font-weight:600;color:var(--texto);margin-bottom:14px">Total contratado: ' +
-      precioTexto(ses.precio_total, modoPrecios(ses)) + "</div>" : "";
+      precioTexto(ses.precio_total, modoPrecios(ses)) + "</div>" : "") +
+    // v1.14: el contrato pagado se ve junto al total, en verde.
+    (ses ? '<div id="f-contrato-pagado-line" style="font-size:15px;font-weight:700;color:#15803D;margin:-6px 0 14px' +
+      (ses.contrato_pagado ? "" : ";display:none") + '">Contrato pagado ✓</div>' : "");
   // v1.9.7: interruptor «Tasa del día» en vez del selector de precios:
-  // apagado, todo va solo en USD; encendido, el equivalente en CUP se
+  // apagado, todo va solo en la primera moneda; encendido, el equivalente en la segunda se
   // calcula con la tasa del campo, que se guarda con la sesión (la
   // tasa queda recordada en los ajustes, ya sin tarjeta propia).
   const conCupPC = modoPrecios(ses) !== "USD";
   const campoPrecios = hayOfertas
     ? '<div class="field"><label>Tasa del día</label>' +
       '<div style="display:flex;align-items:center;gap:12px"><button title="Tasa del día" type="button" id="f-tasa-sw" class="ios26' + (conCupPC ? " on" : "") + '" role="switch" aria-checked="' + conCupPC + '" aria-label="Tasa del día" onclick="tasaSwPC(this)"></button>' +
-      '<span style="font-size:14px;color:var(--tenue)">Encendido, los precios enseñan también su equivalente en CUP.</span></div>' +
-      '<div id="f-tasa-wrap" style="margin-top:10px' + (conCupPC ? "" : ";display:none") + '"><label style="display:block;font-size:13px;font-weight:600;color:var(--tenue);margin-bottom:6px" for="f-tasa">Equivalente en CUP</label>' +
+      '<span style="font-size:14px;color:var(--tenue)">Encendido, los precios enseñan también su equivalente en ' + moneda2() + '.</span></div>' +
+      '<div id="f-tasa-wrap" style="margin-top:10px' + (conCupPC ? "" : ";display:none") + '"><label style="display:block;font-size:13px;font-weight:600;color:var(--tenue);margin-bottom:6px" for="f-tasa">Equivalente en ' + moneda2() + '</label>' +
       '<span style="display:flex;align-items:center;gap:8px"><input type="number" id="f-tasa" min="0" step="any" value="' + esc(S.ajustes.tasa || "") + '" placeholder="0" onchange="actTotalLineaPC()" style="width:110px;padding:9px 10px;border:1.5px solid #D8E0EA;border-radius:10px;font-size:15px;font-weight:600;color:var(--texto);text-align:right">' +
-      '<span style="font-size:13px;color:var(--tenue)">CUP por 1 USD</span></span></div></div>'
+      '<span style="font-size:13px;color:var(--tenue)">' + moneda2() + ' por 1 ' + moneda1() + '</span></span></div></div>'
     : "";
   abrirModal(
     "<h2>" + (ses ? "Detalle de sesión" : "Nueva sesión") + "</h2>" +
@@ -4197,7 +4946,7 @@ function abrirSesion(sid) {
     '<div class="field"><label for="f-cliente">Nombre del cliente</label><input type="text" id="f-cliente" value="' + (ses ? (ses.cliente || "") : "") + '" placeholder="Nombre de la quinceañera o del cliente"></div>' +
     '<div class="field"><label>Teléfono (opcional, puedes poner varios)</label><div id="f-telefonos">' + filasTelefonosPC(ses) + '</div>' +
     '<button title="Añadir otro teléfono" type="button" class="btn ghost" style="min-height:40px;padding:7px 14px" onclick="addTelRowPC(\'\')">+ Otro teléfono</button></div>' +
-    (ses ? '<div class="field"><label>Estado de edición</label><select id="f-estado">' +
+    (ses ? '<div class="field"><label>Estado de edición</label><select id="f-estado" onchange="visBtnCompPC()">' +
       '<option value=""' + (!ses || !ses.estado_id ? " selected" : "") + ">Sin estado (aún no se edita)</option>" +
       estados.map(st => '<option value="' + st.id + '"' + (ses && ses.estado_id === st.id ? " selected" : "") + ">" + st.nombre + "</option>").join("") + "</select></div>" : '<input type="hidden" id="f-estado" value="">') +
     pasos +
@@ -4215,7 +4964,7 @@ function abrirSesion(sid) {
     (ses ? gastosBandHTMLPC(ses) : "") +
     '<div class="pie">' +
       (ses ? '<button title="Imprimir la sesión" class="btn sec" onclick="imprimirSesion(\'' + ses.id + "')\">Imprimir sesión</button>" +
-             ((Number(ses.reserva_cantidad) || 0) > 0 ? '<button title="Ver el comprobante de reserva" class="btn" onclick="comprobanteReservaPC(\'' + ses.id + "')\">Comprobante de reserva</button>" : "") +
+             (!ses.estado_id ? '<button title="Ver el comprobante de reserva" class="btn" onclick="comprobanteReservaPC(\'' + ses.id + "')\">Comprobante de reserva</button>" : "") +
              (PUEDE_PC("sesiones", "borrar") ? '<button title="Eliminar la sesión" class="btn danger" onclick="borrarSesion(\'' + ses.id + "')\">Eliminar</button>" : "") : "") +
       '<button title="Cerrar sin guardar" class="btn sec" onclick="cerrarModal()">Cancelar</button>' +
       (PUEDE_PC("sesiones", ses ? "editar" : "crear") ? '<button title="Guardar la sesión" class="btn" onclick="guardarSesion(' + (ses ? "'" + ses.id + "'" : "null") + ')">Guardar sesión</button>' : '<span style="font-size:14px;color:var(--suave);font-weight:600">Tu cuenta no puede guardar sesiones</span>') + '</div>'
@@ -4446,16 +5195,19 @@ async function guardarSesion(sid) {
   // Trabajadores (v1.8): las asignaciones confirmadas en el panel; el
   // campo «editor» de siempre se deriva del trabajador con rol Editor
   // asignado, para que los datos viejos sigan teniendo su nombre.
-  const trabDatosPC = formTrabPC.map(a => ({
-    tid: a.tid,
-    fotos: a.fotos != null ? a.fotos : null,
-    importe: a.importe != null ? a.importe : null
-  }));
+  const trabDatosPC = formTrabPC.map(a => {
+    const asig = { tid: a.tid,
+      fotos: a.fotos != null ? a.fotos : null,
+      importe: a.importe != null ? a.importe : null };
+    if (monedaValida(a.moneda)) asig.moneda = a.moneda;
+    return asig;
+  });
+  const telsFormPC = leerTelefonosPC();
   const edAsigPC = trabDatosPC.map(a => trabajadorPC(a.tid)).find(t => t && esRolEditorPC(t.rol));
   const datos = {
     estudio_id: $("#f-estudio").value, fecha: $("#f-fecha").value, hora: $("#f-hora").value,
     tipo: $("#f-tipo").value, cliente: $("#f-cliente").value,
-    telefonos: leerTelefonosPC(), telefono: leerTelefonosPC()[0] || "",
+    telefonos: telsFormPC, telefono: telsFormPC.length ? telsFormPC[0].numero : "",
     notas: $("#f-notas").value,
     estado_id: estadoNuevo, historial,
     editor: edAsigPC ? edAsigPC.nombre : "",
@@ -4464,6 +5216,7 @@ async function guardarSesion(sid) {
     ofertas_cantidades: cantidades, precio_total, fotos_editar,
     reserva_cantidad, reserva_moneda: formReservaPC.moneda,
     reserva_pagada: formReservaPC.pagada,
+    contrato_pagado: formReservaPC.contratoPagado,
     precios_cliente: tasaSwEl ? (tasaSwEl.classList.contains("on") ? "AMBOS" : "USD") : (ses ? (ses.precios_cliente || "USD") : "USD")
   };
   if (!datos.fecha) { comprobanteTrasGuardarPC = false; avisoTexto("Pon la fecha de la sesión."); return; }
@@ -4479,7 +5232,7 @@ async function guardarSesion(sid) {
   const idResPC = sid || (creadaPC && creadaPC.id) || null;
   if (comprobanteTrasGuardarPC) {
     comprobanteTrasGuardarPC = false;
-    if (idResPC && (Number(datos.reserva_cantidad) || 0) > 0) comprobanteReservaPC(idResPC);
+    if (idResPC && !datos.estado_id) comprobanteReservaPC(idResPC);
   } else if (creadaPC && creadaPC.id && (Number(datos.reserva_cantidad) || 0) > 0) {
     ofrecerComprobanteReservaPC(creadaPC.id);
   }
@@ -4569,7 +5322,7 @@ function totalFacturaLineasPC() {
 }
 function facturaReviewHTMLPC() {
   const d = facturaImpPC.datos, ref = facturaImpPC.ref;
-  const anticipo = Number(d.anticipo) || 0, monF = d.moneda === "CUP" ? "CUP" : "USD";
+  const anticipo = Number(d.anticipo) || 0, monF = monedaValida(d.moneda) || moneda1();
   let h = "<h2>Nueva sesión</h2>" +
     '<div class="card" style="border-left:4px solid #2563EB;margin-bottom:16px">' +
     '<div style="font-size:17px;font-weight:600;color:var(--texto);margin-bottom:8px">Factura cargada desde Mis Facturas</div>' +
@@ -4599,7 +5352,7 @@ function repintarLineasFacturaPC() {
   const cont = document.getElementById("imp-lineas"); if (!cont || !facturaImpPC) return;
   const d = facturaImpPC.datos;
   const { matched, unmatched } = lineasFacturaParaPC(facturaImpPC.estudioId);
-  const filaL = (nombre, cant, total) => '<div class="crow"><span class="k" style="color:var(--texto)">' + esc(nombre) + (cant > 1 ? ' <span style="color:#15803D">×' + cant + "</span>" : "") + '</span><span class="v">' + fmtUSD(total) + "</span></div>";
+  const filaL = (nombre, cant, total) => '<div class="crow"><span class="k" style="color:var(--texto)">' + esc(nombre) + (cant > 1 ? ' <span style="color:#15803D">×' + cant + "</span>" : "") + '</span><span class="v">' + fmtM1(total) + "</span></div>";
   let h = matched.concat(unmatched).map(({ l }) => filaL(l.nombre, itemCantPC(l), (Number(l.precio) || 0) * itemCantPC(l))).join("");
   const desc = Number(d.descuentoAmpliaciones) || 0;
   if (desc > 0) h += filaL("Descuento en ampliaciones", 1, -desc);
@@ -4654,11 +5407,11 @@ async function crearSesionDesdeFacturaPC() {
   const anticipo = Number(d.anticipo) || 0;
   const datos = {
     estudio_id: eid, fecha, hora, tipo, cliente: d.cliente || "",
-    telefonos: d.telefono ? [String(d.telefono)] : [], telefono: d.telefono ? String(d.telefono) : "",
+    telefonos: d.telefono ? [{ nombre: "", numero: String(d.telefono) }] : [], telefono: d.telefono ? String(d.telefono) : "",
     notas: "De la factura N.º " + (ref ? refFacturaTxtPC(ref) : "—") + (d.nota ? " · " + d.nota : ""),
     estado_id: null, historial: { agendada: hoy() }, editor: "", fotos_editar: null, factura_ref: ref,
     reserva_cantidad: anticipo > 0 ? anticipo : null,
-    reserva_moneda: d.moneda === "CUP" ? "CUP" : "USD", reserva_pagada: !!d.pagada,
+    reserva_moneda: monedaValida(d.moneda) || moneda1(), reserva_pagada: !!d.pagada,
     ofertas_ids: ids, ofertas_detalle: detalle, ofertas_cantidades: cantidades,
     precio_total: totalFacturaLineasPC(), piezas, precios_cliente: "USD"
   };
@@ -4738,18 +5491,22 @@ function facturaHTMLPC(ses) {
   let totales = "";
   if (ses.precio_total != null) {
     const resCant = Number(ses.reserva_cantidad) || 0;
-    const resMon = ses.reserva_moneda === "CUP" ? "CUP" : "USD";
+    const resMon = monedaValida(ses.reserva_moneda) || moneda1();
     let pendUSD = Number(ses.precio_total) || 0;
     let filaRes = "";
     if (resCant > 0 && ses.reserva_pagada) {
       filaRes = '<div class="fila"><span>Reserva pagada</span><span>' + fmtMoneda(resCant, resMon) + "</span></div>";
-      if (resMon === "USD") pendUSD = Math.max(0, pendUSD - resCant);
+      if (resMon === moneda1()) pendUSD = Math.max(0, pendUSD - resCant);
     } else if (resCant > 0) {
       filaRes = '<div class="fila"><span>Reserva (pendiente de pago)</span><span>' + fmtMoneda(resCant, resMon) + "</span></div>";
     }
+    // v1.14: línea verde «Contrato pagado» y pendiente en cero.
+    const filaContrato = ses.contrato_pagado
+      ? '<div class="fila" style="color:#15803D;font-weight:700"><span>Contrato pagado</span><span>✓</span></div>' : "";
+    if (ses.contrato_pagado) pendUSD = 0;
     totales = '<div class="totales">' +
       '<div class="fila grande"><span>Total</span><span>' + precioTexto(ses.precio_total, modo) + "</span></div>" +
-      filaRes +
+      filaRes + filaContrato +
       '<div class="fila"><span>Pendiente</span><span>' + precioTexto(pendUSD, modo) + "</span></div></div>";
   }
   h += '<div class="abajo">' + totales +
@@ -4782,16 +5539,19 @@ function fechaLargaDocPC(f) {
 function balanceDocPC(ses) {
   const modo = modoPrecios(ses);
   const resCant = Number(ses.reserva_cantidad) || 0;
-  const resMon = ses.reserva_moneda === "CUP" ? "CUP" : "USD";
+  const resMon = monedaValida(ses.reserva_moneda) || moneda1();
   let pend = Number(ses.precio_total) || 0;
   let resRot = "", resTxt = null;
   if (resCant > 0 && ses.reserva_pagada) {
     resRot = "Reserva pagada"; resTxt = fmtMoneda(resCant, resMon);
-    if (resMon === "USD") pend = Math.max(0, pend - resCant);
+    if (resMon === moneda1()) pend = Math.max(0, pend - resCant);
   } else if (resCant > 0) {
     resRot = "Reserva (pendiente de pago)"; resTxt = fmtMoneda(resCant, resMon);
   }
-  return { modo, resCant, resMon, resRot, resTxt,
+  // v1.14: con el contrato pagado no queda nada pendiente.
+  const contratoPagado = !!ses.contrato_pagado;
+  if (contratoPagado) pend = 0;
+  return { modo, resCant, resMon, resRot, resTxt, contratoPagado,
            totalTxt: ses.precio_total != null ? precioTexto(ses.precio_total, modo) : null,
            pendTxt: ses.precio_total != null ? precioTexto(pend, modo) : null };
 }
@@ -4908,13 +5668,15 @@ async function dibujarFacturaCanvasPC(ses) {
   if (bal.totalTxt) {
     const filas = [["Total", bal.totalTxt, true]];
     if (bal.resTxt) filas.push([bal.resRot, bal.resTxt, false]);
+    // v1.14: línea verde «Contrato pagado» y pendiente en cero.
+    if (bal.contratoPagado) filas.push(["Contrato pagado", "✓", false, "#15803D"]);
     filas.push(["Pendiente", bal.pendTxt, false]);
     let ty = firmasY - 62 - filas.length * 50;
-    for (const [k, v, grande] of filas) {
+    for (const [k, v, grande, color] of filas) {
       ty += 50;
       if (grande) { c.fillStyle = "#20344D"; c.fillRect(W - MX - 610, ty - 36, 610, 3); }
-      c.fillStyle = grande ? "#20344D" : "#1C2733";
-      c.font = (grande ? "700 27px " : "21px ") + "'Segoe UI', Arial";
+      c.fillStyle = color || (grande ? "#20344D" : "#1C2733");
+      c.font = (grande ? "700 27px " : color ? "700 21px " : "21px ") + "'Segoe UI', Arial";
       c.textAlign = "left"; c.fillText(k, W - MX - 610, ty);
       c.font = (grande ? "700 27px " : "600 21px ") + "'Segoe UI', Arial";
       c.textAlign = "right"; c.fillText(v, W - MX, ty);
@@ -4988,10 +5750,12 @@ async function dibujarFranjaCanvasPC(ses) {
   c.fillText(ajustarTextoDocPC(c, fechaLargaDocPC(ses.fecha), c2w - 52), c2x + 26, dy + 88);
   c.fillStyle = "#33475C"; c.font = "26px 'Segoe UI', Arial";
   c.fillText((ses.hora || "") + (e ? " · " + e.nombre.toUpperCase() : ""), c2x + 26, dy + 126);
-  // Columna 3: la reserva y los totales.
+  // Columna 3: la reserva y los totales. v1.14: sin cantidad de
+  // reserva no hay columna de dinero.
   const c3x = 1590, c3w = W - MX - c3x;
-  const pagada = !!ses.reserva_pagada;
+  const pagada = bal.resCant > 0 && !!ses.reserva_pagada;
   let fy = y0 + 10;
+  if (bal.resCant > 0) {
   c.fillStyle = "#20344D"; c.fillRect(c3x, fy, c3w, 3);
   fy += 44;
   c.font = "700 30px 'Segoe UI', Arial"; c.fillStyle = "#20344D"; c.textAlign = "left";
@@ -4999,7 +5763,8 @@ async function dibujarFranjaCanvasPC(ses) {
   c.textAlign = "right";
   c.fillText(fmtMoneda(bal.resCant, bal.resMon), c3x + c3w, fy);
   c.fillStyle = "#E4EAF1"; c.fillRect(c3x, fy + 14, c3w, 2);
-  if (bal.totalTxt) {
+  }
+  if (bal.resCant > 0 && bal.totalTxt) {
     fy += 58;
     c.font = "26px 'Segoe UI', Arial"; c.fillStyle = "#1C2733"; c.textAlign = "left";
     c.fillText("Total de la sesión", c3x, fy);
@@ -5160,11 +5925,15 @@ function reservaFranjaHTMLPC(ses) {
     ".rfranja .corte .tij{position:absolute;left:0;top:-10px;background:#fff;padding-right:7px;color:#8FA3B8;font-size:14px}" +
     "</style>";
   const ini = (e ? e.nombre : "Estudio").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "E";
-  const pagada = !!ses.reserva_pagada;
-  let c3 = '<div class="fila grande"><span>' + (pagada ? "Reserva pagada" : "Reserva pendiente de pago") + "</span><span>" + fmtMoneda(bal.resCant, bal.resMon) + "</span></div>";
-  if (bal.totalTxt) {
-    c3 += '<div class="fila"><span>Total de la sesión</span><span>' + bal.totalTxt + "</span></div>" +
-          '<div class="fila"><span>Queda pendiente</span><span>' + bal.pendTxt + "</span></div>";
+  // v1.14: sin cantidad de reserva no hay columna de dinero.
+  const pagada = bal.resCant > 0 && !!ses.reserva_pagada;
+  let c3 = "";
+  if (bal.resCant > 0) {
+    c3 = '<div class="fila grande"><span>' + (pagada ? "Reserva pagada" : "Reserva pendiente de pago") + "</span><span>" + fmtMoneda(bal.resCant, bal.resMon) + "</span></div>";
+    if (bal.totalTxt) {
+      c3 += '<div class="fila"><span>Total de la sesión</span><span>' + bal.totalTxt + "</span></div>" +
+            '<div class="fila"><span>Queda pendiente</span><span>' + bal.pendTxt + "</span></div>";
+    }
   }
   return CSS + '<div class="rfranja"><div class="cols">' +
     '<div class="c1"><div class="marca">' +
@@ -5177,8 +5946,7 @@ function reservaFranjaHTMLPC(ses) {
     '<div class="dia"><div class="rot">DÍA DE SU SESIÓN</div>' +
     '<div class="fecha">' + esc(fechaLargaDocPC(ses.fecha)) + '</div>' +
     '<div class="hora">' + esc(ses.hora || "") + (e ? " · " + esc(e.nombre) : "") + "</div></div></div>" +
-    '<div class="sep"></div>' +
-    '<div class="c3">' + c3 + "</div></div>" +
+    (c3 ? '<div class="sep"></div><div class="c3">' + c3 + "</div>" : "") + "</div>" +
     '<div class="nota"><b>' + (pagada ? "Su reservación quedó confirmada." : "Su sesión quedó apartada.") + '</b> Conserve este comprobante y preséntelo el día de su sesión. · ¡Gracias por confiar en nosotros!</div>' +
     '<div class="corte"><span class="tij"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#8FA3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg></span></div></div>';
 }
@@ -5287,6 +6055,7 @@ const SECCIONES_CFG_PC = [
   { id: "precios", nombre: "Precios de impresión" },
   { id: "carpetas", nombre: "Carpetas, portadas y envíos" },
   { id: "tiempos", nombre: "Tiempos máximos por apartado" },
+  { id: "monedas", nombre: "Monedas" },
   { id: "salva", nombre: "Salva de tus datos" },
   { id: "usuarios", nombre: "Usuarios y permisos" },
   { id: "novedades", nombre: "Novedades de la versión" },
@@ -5301,6 +6070,110 @@ function ponerTemaPC(t) {
   try { localStorage.setItem("liclick_tema_pc", tema); } catch (e) {}
   document.querySelectorAll("[data-tema-btn]").forEach(b =>
     b.classList.toggle("on", b.dataset.temaBtn === tema));
+  actualizarBotonTemaPC();
+  moverPildoraPC(true);
+}
+// v1.10 · Botón de tema siempre arriba, en la barra lateral (maqueta
+// «modo claro» aprobada). La etiqueta dice la acción a la que cambia
+// («Modo claro» en oscuro).
+function actualizarBotonTemaPC() {
+  const b = document.getElementById("btn-tema-pc"); if (!b) return;
+  const t = b.querySelector(".tema-txt");
+  if (t) t.textContent = temaActualPC() === "oscuro" ? "Modo claro" : "Modo oscuro";
+}
+// v1.10 · Cambio de tema con revelado circular desde el botón (View
+// Transitions API con clip-path circle, 750 ms; sin soporte, capa
+// .theme-wipe con el mismo círculo; con movimiento reducido, directo).
+// El tema se guarda como siempre (liclick_tema_pc) y la Configuración
+// se entera porque ponerTemaPC actualiza sus botones.
+function cambiarTemaPC(btn) {
+  const nuevo = temaActualPC() === "oscuro" ? "claro" : "oscuro";
+  const r = btn ? btn.getBoundingClientRect() : null;
+  const cx = r ? r.left + r.width / 2 : window.innerWidth / 2;
+  const cy = r ? r.top + r.height / 2 : 0;
+  const reducida = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const aplicar = () => { ponerTemaPC(nuevo); actualizarBotonTemaPC(); moverPildoraPC(true); };
+  if (reducida) { aplicar(); return; }
+  if (document.startViewTransition) {
+    try {
+      const radio = Math.hypot(Math.max(cx, window.innerWidth - cx), Math.max(cy, window.innerHeight - cy)) + 40;
+      const tr = document.startViewTransition(aplicar);
+      tr.ready.then(() => {
+        document.documentElement.animate(
+          { clipPath: ["circle(0px at " + cx + "px " + cy + "px)", "circle(" + radio + "px at " + cx + "px " + cy + "px)"] },
+          { duration: 750, easing: "cubic-bezier(.22,.9,.3,1)", pseudoElement: "::view-transition-new(root)" });
+      }).catch(() => {});
+      return;
+    } catch (e) { /* cae al respaldo de abajo */ }
+  }
+  const capa = document.createElement("div");
+  capa.className = "theme-wipe";
+  capa.style.background = nuevo === "claro" ? "#F2F0FA" : "#111318";
+  capa.style.clipPath = "circle(0px at " + cx + "px " + cy + "px)";
+  document.body.appendChild(capa);
+  const radio = Math.hypot(Math.max(cx, window.innerWidth - cx), Math.max(cy, window.innerHeight - cy)) + 40;
+  requestAnimationFrame(() => {
+    capa.style.transition = "clip-path .7s cubic-bezier(.22,.9,.3,1)";
+    capa.style.clipPath = "circle(" + radio + "px at " + cx + "px " + cy + "px)";
+  });
+  setTimeout(() => {
+    aplicar();
+    capa.style.transition = "opacity .25s ease";
+    capa.style.opacity = "0";
+    setTimeout(() => capa.remove(), 280);
+  }, 720);
+}
+// v1.10 · Píldora del menú lateral: copia el botón activo y se desliza
+// con rebote elástico (.58s). Sin animación al cargar, al cambiar el
+// tamaño o al cambiar de tema. Si el botón activo está escondido, la
+// píldora se esconde. La transición Deslizar+Desvanecer de las vistas
+// (1.9.26) no se toca.
+let pildoraPCUltima = null;
+function moverPildoraPC(instantanea) {
+  const pill = document.getElementById("pildoraMenuPC"); if (!pill) return;
+  const act = document.querySelector(".menu .mi.active");
+  if (!act || act.offsetParent === null || !act.offsetWidth) { pill.style.display = "none"; return; }
+  pill.style.display = "";
+  const x = act.offsetLeft, y = act.offsetTop, w = act.offsetWidth, h = act.offsetHeight;
+  const clave = act.dataset.vista + "|" + x + "|" + y + "|" + w + "|" + h;
+  if (!instantanea && pildoraPCUltima === clave) return;
+  pildoraPCUltima = clave;
+  if (instantanea) pill.classList.add("sin-anim");
+  pill.style.width = w + "px"; pill.style.height = h + "px";
+  pill.style.transform = "translate(" + x + "px," + y + "px)";
+  if (instantanea) { void pill.offsetWidth; pill.classList.remove("sin-anim"); }
+}
+// v1.10 · La suma de los meses marcados en Presupuesto cuenta de su valor
+// anterior al nuevo en 500 ms (easeOutCubic) y termina en el valor real
+// calculado por la aplicación. Sin animación si no cambió nada o con
+// movimiento reducido.
+let sumaDineroPrevPC = null;
+let sumaDineroRafPC = 0;
+function animarSumaDineroPC() {
+  const barra = document.querySelector(".dsuma.on"); if (!barra) { sumaDineroPrevPC = null; return; }
+  const fin = { USD: Number(barra.dataset.faltaUsd || 0), CUP: Number(barra.dataset.faltaCup || 0),
+    tUSD: Number(barra.dataset.tenerUsd || 0), tCUP: Number(barra.dataset.tenerCup || 0) };
+  const ini = sumaDineroPrevPC || { USD: 0, CUP: 0, tUSD: 0, tCUP: 0 };
+  const gt = barra.querySelector(".gt"), gtT = barra.querySelector(".gt-total");
+  const reducida = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pintarCifras = (o) => {
+    if (gt) gt.textContent = dineroCifrasVistaPC({ USD: o.USD, CUP: o.CUP }, " · ");
+    if (gtT) gtT.textContent = dineroCifrasVistaPC({ USD: o.tUSD, CUP: o.tCUP }, " · ");
+  };
+  if (sumaDineroRafPC) { cancelAnimationFrame(sumaDineroRafPC); sumaDineroRafPC = 0; }
+  if (reducida || (ini.USD === fin.USD && ini.CUP === fin.CUP && ini.tUSD === fin.tUSD && ini.tCUP === fin.tCUP)) {
+    pintarCifras(fin); sumaDineroPrevPC = fin; return;
+  }
+  const t0 = performance.now(), DUR = 500;
+  const paso = (ahora) => {
+    if (!gt || !gt.isConnected) return;
+    const p = Math.min(1, (ahora - t0) / DUR), e = 1 - Math.pow(1 - p, 3);
+    pintarCifras({ USD: Math.round(ini.USD + (fin.USD - ini.USD) * e), CUP: Math.round(ini.CUP + (fin.CUP - ini.CUP) * e),
+      tUSD: Math.round(ini.tUSD + (fin.tUSD - ini.tUSD) * e), tCUP: Math.round(ini.tCUP + (fin.tCUP - ini.tCUP) * e) });
+    if (p < 1) { sumaDineroRafPC = requestAnimationFrame(paso); }
+    else { pintarCifras(fin); sumaDineroPrevPC = fin; sumaDineroRafPC = 0; }
+  };
+  sumaDineroRafPC = requestAnimationFrame(paso);
 }
 // v1.9.22: color principal de la aplicación (Ajustes → Apariencia).
 // El verde es el nuevo color por defecto; el naranja ya no le gusta.
@@ -5551,7 +6424,7 @@ function vistaConfig() {
   const cfgId = estudioSel !== "todos" ? estudioSel : (estudios()[0] && estudios()[0].id);
   const e = cfgId ? estudio(cfgId) : null;
   const S_ = {};
-  S_.apariencia = '<p style="font-size:15px;color:var(--tenue);line-height:1.6;margin-bottom:12px">Elige cómo se ve la aplicación en esta PC: el tema oscuro de cristal sobre las auroras, o el tema claro. Se cambia al instante y se recuerda en esta PC; el teléfono tiene su propio tema en sus Ajustes.</p>' +
+  S_.apariencia = '<p style="font-size:15px;color:var(--tenue);line-height:1.6;margin-bottom:12px">Elige cómo se ve la aplicación en esta PC: el tema oscuro o el tema claro. Se cambia al instante y se recuerda en esta PC; el teléfono tiene su propio tema en sus Ajustes.</p>' +
     '<div class="seg-tema" role="group" aria-label="Tema de la aplicación">' +
     '<button title="Tema oscuro" type="button" data-tema-btn="oscuro" class="' + (temaActualPC() === "oscuro" ? "on" : "") + '" onclick="ponerTemaPC(\'oscuro\')">Oscuro</button>' +
     '<button title="Tema claro" type="button" data-tema-btn="claro" class="' + (temaActualPC() === "claro" ? "on" : "") + '" onclick="ponerTemaPC(\'claro\')">Claro</button></div>' +
@@ -5619,6 +6492,12 @@ function vistaConfig() {
         '<button title="Avisar en este apartado" type="button" class="ios26' + (on ? " on" : "") + '" role="switch" aria-checked="' + on + '" aria-label="Avisar en este apartado" onclick="tiempoAvisoPC(\'' + id + "'," + (on ? "false" : "true") + ')"></button>' +
         '<span style="font-size:14px;font-weight:600;color:var(--tenue)">Avisar</span></div>';
     }).join("");
+  S_.monedas = '<p style="font-size:15px;color:var(--tenue);line-height:1.6;margin-bottom:12px">Elige las monedas de la aplicación: una o dos. Esas son las que salen en todas partes (sesiones, precios, reservas, trabajadores, Resultado del mes y Presupuesto de impresión). El teléfono recibe el par al sincronizar. La tasa dice cuántas unidades de la segunda moneda vale una de la primera.</p>' +
+    '<div class="field"><label for="cfg-moneda-1">Primera moneda</label><select id="cfg-moneda-1" onchange="monedasActualizarEtiquetaPC()">' + MONEDAS.map(m => '<option value="' + m.codigo + '"' + (moneda1() === m.codigo ? " selected" : "") + ">" + m.codigo + " — " + m.nombre + "</option>").join("") + "</select></div>" +
+    '<div class="field"><label for="cfg-moneda-2">Segunda moneda</label><select id="cfg-moneda-2" onchange="monedasActualizarEtiquetaPC()"><option value="NINGUNA"' + (!haySegundaMoneda() ? " selected" : "") + ">Solo una moneda</option>" + MONEDAS.map(m => '<option value="' + m.codigo + '"' + (moneda2() === m.codigo ? " selected" : "") + ">" + m.codigo + " — " + m.nombre + "</option>").join("") + "</select></div>" +
+    '<div class="field"><label for="cfg-moneda-tasa">Tasa del día</label><span style="display:flex;align-items:center;gap:8px"><input type="number" id="cfg-moneda-tasa" min="0" step="any" value="' + esc(S.ajustes.tasa || "") + '" placeholder="0" style="width:110px;padding:9px 10px;border:1.5px solid #D8E0EA;border-radius:10px;font-size:15px;font-weight:600;color:var(--texto);text-align:right">' +
+    '<span id="cfg-moneda-tasa-et" style="font-size:13px;color:var(--tenue)">' + (haySegundaMoneda() ? "1 " + moneda1() + " = X " + moneda2() : "Solo " + moneda1() + ": no hay segunda moneda ni tasa.") + "</span></span></div>" +
+    '<button title="Guardar las monedas" class="btn" onclick="guardarMonedasPC()">Guardar monedas</button>';
   S_.salva = '<p style="font-size:15px;color:var(--tenue);line-height:1.6;margin-bottom:12px">La salva es un archivo con <b>todo</b>: tus estudios, tus sesiones, los tipos, tus cosas y trabajadores, tus precios y tus envíos y tus ajustes. Guárdala donde quieras — un pendrive, tu Drive o un correo — y si un día reinstalas la PC o cambias de computadora, instalas la aplicación y la restauras con «Restaurar salva»: todo vuelve tal como estaba. Restaurar <b>sustituye</b> los datos que haya en ese momento por los de la salva (no los mezcla), y antes la aplicación guarda sola un respaldo de lo que haya, por si acaso: si el respaldo no se puede hacer, no se restaura nada.</p>' +
     '<div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="/api/exportar" style="text-decoration:none">Exportar salva</a>' +
     '<label class="btn sec" style="cursor:pointer">Restaurar salva<input type="file" accept=".json,application/json" style="display:none" onchange="importarSalva(this)"></label></div>' +
@@ -5653,11 +6532,28 @@ function vistaConfig() {
     '<p id="cfg-mant-resultado" style="font-size:14px;color:var(--suave);margin-top:12px"></p></div>';
   S_.usuarios = '<p style="font-size:15px;color:var(--tenue);line-height:1.6;margin-bottom:4px">Cada persona entra con su cuenta y ve solo lo que tú le permitas: qué apartados ve y qué puede hacer en cada uno — ver, crear, editar, borrar. Las cuentas se crean aquí, en tu PC; el teléfono recibe la lista al sincronizar y comprueba la contraseña sin conexión. Todo lo que haga cada uno queda firmado con su nombre en la Actividad, y la PC vuelve a comprobar los permisos cuando el teléfono sincroniza.</p>' +
     '<div id="usuarios-lista"><p style="font-size:14px;color:var(--suave)">Cargando…</p></div>';
-  S_.novedades = '<div style="font-size:17px;font-weight:600;color:var(--texto);margin-bottom:8px">Novedades de la versión 1.9.27</div>' +
+  S_.novedades = '<div style="font-size:17px;font-weight:600;color:var(--texto);margin-bottom:8px">Novedades de la versión 1.14</div>' +
     '<ul style="font-size:15px;color:var(--tenue);line-height:1.65;padding-left:19px">' +
-    "<li><b>Una sola versión para todo</b>: la PC y el teléfono van juntos en la 1.9.27, y en el mismo zip van las dos.</li>" +
-    "<li><b>Aviso al enviar a impresión</b>: al mandar una sesión a impresión sale un aviso con el tiempo desde el envío y un botón «Ver en Impresión»; se va solo a los 8 segundos.</li>" +
-    "<li><b>Cifras que cuentan</b>: al entrar al Panel, los conteos por estado, «Entregadas este mes» y la meta cuentan de 0 a su valor real.</li>" +
+    "<li><b>Comprobante de reserva</b>: el botón sale mientras la sesión está Agendada, aunque no tenga cantidad de reserva puesta; sin cantidad, el comprobante confirma el día y el cliente sin línea de dinero. Al avanzar la sesión de estado, el botón ya no sale.</li>" +
+    "<li><b>Contrato pagado</b>: en la sesión, junto a la reserva, un interruptor para marcar que el cliente ya pagó todo lo contratado. Se ve en verde junto al total y la factura sale con la línea «Contrato pagado» y el pendiente en cero.</li>" +
+    "<li><b>Barra de abajo del teléfono solo con iconos</b>: los 6 botones ya no llevan nombre; el apartado en el que estás sube en un círculo verde con su nombre debajo.</li>" +
+    "<li><b>Detalle del teléfono solo para ver</b>: al tocar una sesión en el teléfono se ven sus datos y ahí no se edita nada; las piezas, las fotos a editar y la tasa del día se tocan en «Editar sesión». En la PC todo sigue como estaba.</li>" +
+    "<li><b>Fotos del trabajador</b>: el campo del trabajador que cobra por foto ahora se llama «Fotos que edita en esta sesión», para no confundirlo con el «Fotos a editar» de la sesión. Si lo dejas vacío, vale el de la sesión.</li>" +
+    "<li><b>Nombre junto al número</b>: al crear o editar una sesión, cada teléfono lleva su nombre (Mamá, Papá…) junto al número. Los números que ya tenías se quedan como estaban.</li>" +
+    "<li><b>Menú de contacto en el teléfono</b>: tocar un número en el detalle abre un menú para escribir por WhatsApp, mandar un mensaje, llamar o copiar el número; las opciones se eligen en Ajustes del teléfono.</li>" +
+    "<li><b>Moneda del salario de una sesión</b>: al cambiar el salario de un trabajador solo para una sesión, ahora también eliges en qué moneda lo cobra esa vez; los totales y el Cierre del mes lo cuentan en esa moneda.</li>" +
+    "<li><b>Orden de las piezas</b>: en «Lo que contrató», cada pieza lleva un asa de puntos para arrastrarla y cambiar su orden dentro de su grupo; el orden nuevo se guarda y se respeta en Presupuesto y en el envío.</li>" +
+    "<li><b>Barra de abajo arreglada</b>: ya no sale la barra de desplazamiento horizontal al cambiar de página.</li>" +
+    "<li><b>Presupuesto de impresión</b>: página nueva con una tarjeta por mes (hay que tener, ya pagado, falta por pagar), detalle con sesiones y piezas para marcar lo pagado, y pagar por pieza, por contrato o por mes entero.</li>" +
+    "<li><b>Monedas</b>: en Configuración → Monedas eliges una o dos monedas (de 16) y esas son las que salen en toda la aplicación; la tasa dice cuántas unidades de la segunda moneda vale una de la primera.</li>" +
+    "<li><b>Presupuesto de impresión</b>: la página en la PC ahora cabe completa en la pantalla, sin dar scroll.</li>" +
+    "<li><b>Ver una moneda</b>: en Presupuesto, arriba junto al año, eliges si ves la primera moneda, la segunda o las dos; la elección se recuerda en cada aparato.</li>" +
+    "<li><b>Presupuesto de impresión</b>: una sesión futura en Agendada no cuenta hasta que llegue su fecha o se avance de estado; las que no cuentan no se ven en las tarjetas ni en el detalle hasta que les llegue su tiempo.</li>" +
+    "<li><b>Modo claro y oscuro</b>: botón siempre visible arriba, en la barra lateral («Modo claro / Modo oscuro»); al tocarlo, el tema nuevo entra como un círculo que se agranda desde el botón. Se recuerda en cada aparato.</li>" +
+    "<li><b>Menú con píldora</b>: la opción activa del menú lateral lleva una píldora verde que se desliza con rebote al cambiar de apartado, y las páginas siguen cambiando con un fundido suave.</li>" +
+    "<li><b>Cifras que cuentan</b>: los números del Panel suben contando hasta su valor real, y en Presupuesto la suma de los meses marcados también cuenta al cambiar.</li>" +
+    "<li><b>Fondo plano</b>: se quitaron las auroras del fondo; ahora el fondo es plano en modo claro y en modo oscuro.</li>" +
+    "<li><b>Detalle con color</b>: en Presupuesto, los botones para marcar las tarjetas son más chicos; al abrir el detalle de un mes, lo de atrás queda desenfocado, y cada sesión lleva su color en el encabezado para distinguirlas de un vistazo.</li>" +
     "<li>Tus datos se conservan tal cual al actualizar.</li></ul>";
   S_.info = '<div style="display:flex;align-items:center;gap:12px">' + LOGO_SVG_PC +
     '<div><div style="font-size:20px;font-weight:600;color:var(--texto)">' + S.aplicacion + "</div>" +
@@ -5745,7 +6641,7 @@ let trabStagedPC = null;      // null: aún sin preparar la copia
 let trabStagedBasePC = "";    // la lista tal como estaba al prepararla
 let trabEditandoPC = "";      // id en edición ("" = alta nueva)
 let trabFormaPC = "foto";
-let trabMonedaCfgPC = "USD";
+let trabMonedaCfgPC = moneda1();
 let trabRolNuevoPC = false;
 function trabStagedListaPC() {
   const actuales = trabajadoresPC().map(t => ({ ...t }));
@@ -5792,7 +6688,7 @@ function trabajadoresCfgHTMLPC() {
         '<button title="' + n + '" type="button" data-forma="' + v + '" class="' + ((ed ? ed.forma : trabFormaPC) === v ? "on" : "") + '" onclick="trabFormaSetPC(\'' + v + "')\">" + n + "</button>").join("") + "</div></div>" +
     '<div class="grid2"><div class="field"><label for="tw-precio">Cuánto cobra</label><input type="text" inputmode="decimal" id="tw-precio" value="' + (ed && ed.precio != null ? fmtTarifaPC(Number(ed.precio)) : "") + '" placeholder="Sin precio"></div>' +
     '<div class="field"><label>Moneda</label><div class="seg2" id="tw-moneda">' +
-      ["USD", "CUP"].map(m => '<button title="' + "Cobrar en " + m + '" type="button" data-mon="' + m + '" class="' + ((ed ? ed.moneda : trabMonedaCfgPC) === m ? "on" : "") + '" onclick="trabMonedaSetPC(\'' + m + "')\">" + m + "</button>").join("") + "</div></div></div>" +
+      monedasPar().map(m => '<button title="' + "Cobrar en " + m + '" type="button" data-mon="' + m + '" class="' + ((ed ? ed.moneda : trabMonedaCfgPC) === m ? "on" : "") + '" onclick="trabMonedaSetPC(\'' + m + "')\">" + m + "</button>").join("") + "</div></div></div>" +
     '<div style="display:flex;gap:10px;flex-wrap:wrap"><button title="' + (ed ? "Aplicar los cambios" : "Añadir el trabajador") + '" class="btn" onclick="anadirTrabajadorPC()">' + (ed ? "Aplicar cambios" : "Añadir trabajador") + "</button>" +
     (ed ? '<button title="Cancelar la edición del trabajador" class="btn sec" onclick="cancelarEdicionTrabajadorPC()">Cancelar edición</button>' : "") + "</div>" +
     '<p style="font-size:14px;color:var(--suave);font-weight:600;margin-top:11px">Cada cambio se guarda al momento: al añadir, editar o eliminar un trabajador queda guardado, sin tocar ningún botón más.</p></div>';
@@ -5832,7 +6728,7 @@ function leerFormTrabajadorPC() {
   const monBtn = document.querySelector("#tw-moneda button.on");
   return { nombre: nombre.trim(), rol,
     forma: formaBtn ? formaBtn.dataset.forma : "foto",
-    precio, moneda: monBtn ? monBtn.dataset.mon : "USD" };
+    precio, moneda: monBtn ? monBtn.dataset.mon : moneda1() };
 }
 // v1.9.8: añadir o aplicar un trabajador lo guarda en el acto
 // (POST o PUT directos); ya no hay copia preparada ni botón de
@@ -6349,7 +7245,7 @@ function vistaOfertas() {
   }
   html += lista.map(o => '<div class="card"><div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">' +
     '<div style="font-size:17px;font-weight:600;color:var(--texto)">' + o.nombre + "</div>" +
-    (o.precio != null ? '<div style="font-size:15px;font-weight:600;color:#15803D">' + fmtUSD(o.precio) + "</div>"
+    (o.precio != null ? '<div style="font-size:15px;font-weight:600;color:#15803D">' + fmtM1(o.precio) + "</div>"
       : '<div style="font-size:14px;color:var(--suave);font-weight:600">Sin precio</div>') +
     '<span style="flex:1"></span>' +
     '<button title="Editar la oferta" class="btn sec small" onclick="abrirOferta(\'' + o.id + "')\">Editar</button>" +
@@ -6501,7 +7397,7 @@ function vistaCierre() {
         '<span style="font-size:15px;font-weight:600;color:var(--texto)">' + d.hechas + " de " + e.meta_min + "–" + max + "</span></div>" +
         '<div class="cbar" style="margin-top:6px"><div class="zone" style="left:' + zI + '%;width:' + (100 - zI) + '%"></div><div class="fill" style="width:' + pct + '%"></div></div>';
     }
-    b += '<div class="crow" style="margin-top:10px"><span class="k">Contratado</span><span class="v">' + fmtUSD(d.contratado) + "</span></div></div>";
+    b += '<div class="crow" style="margin-top:10px"><span class="k">Contratado</span><span class="v">' + fmtM1(d.contratado) + "</span></div></div>";
     return { html: b, d };
   });
   h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(430px,1fr));gap:14px">' +
@@ -6517,7 +7413,7 @@ function vistaCierre() {
     filaTot("Sesiones hechas", tH) +
     filaTot("Sesiones entregadas", tE) +
     filaTot("Sesiones en curso", tC) +
-    filaTot("Contratado", fmtUSD(tUSD)) +
+    filaTot("Contratado", fmtM1(tUSD)) +
     filaTot("Impresión pagada", cifrasHTMLPC(dn.impPag)) +
     filaTot("Mensajeros pagados", cifrasHTMLPC(dn.menPag)) +
     filaTot("Pendiente de pagar · impresión", cifrasHTMLPC(dn.impPen)) +
@@ -6544,7 +7440,7 @@ async function refrescoAutomatico() {
   refrescoEnCurso = true;
   try {
     const nuevo = await api("GET", "/api/estado");
-    if (JSON.stringify(nuevo) !== JSON.stringify(S)) { S = nuevo; pintar(); }
+    if (JSON.stringify(nuevo) !== JSON.stringify(S)) { S = nuevo; normSesionesPC(); pintar(); }
   } catch (e) {}
   refrescoEnCurso = false;
 }
@@ -6602,6 +7498,9 @@ $$(".mi").forEach(b => b.addEventListener("click", () => {
 $("#sel-estudio").addEventListener("change", ev => { estudioSel = ev.target.value; pintar(); });
 $("#fondo-modal").addEventListener("click", ev => { if (ev.target.id === "fondo-modal") cerrarModal(); });
 aplicarColorPC();
+actualizarBotonTemaPC();
+window.addEventListener("resize", () => moverPildoraPC(true));
+window.addEventListener("load", () => moverPildoraPC(true));
 recargar().then(() => { comprobarSesionPC(); animarCifrasPC(); });
 </script>
 </body>

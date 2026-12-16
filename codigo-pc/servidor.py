@@ -29,7 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 APP_NAME = "Liclick"  # Nombre definitivo (Liclick, elegido por Liesky).
-VERSION = "1.9.27"
+VERSION = "1.14"
 PUERTO = 8935
 # Segundos que una conexión espera si la base está ocupada por otra
 # escritura antes de rendirse con «database is locked» (v1.9.1).
@@ -55,6 +55,32 @@ ESTADOS_FIJOS = [
 ]
 IDS_ESTADOS_FIJOS = {e["id"] for e in ESTADOS_FIJOS}
 TIPOS_BASE = ["Quinceañera", "Bodas", "Niños", "Embarazadas", "Retrato", "Evento"]
+
+# Monedas que se pueden elegir en Configuración (v1.9.28): la primera y
+# la segunda moneda de la aplicación; por defecto, USD y CUP, que es
+# como funcionaba hasta ahora. El símbolo es el que se enseña delante
+# de la cifra; el código, detrás. La lista es la misma en la PC y en
+# el teléfono (el teléfono la recibe al sincronizar, no la elige).
+MONEDAS = [
+    ("USD", "Dólar estadounidense", "$"),
+    ("CUP", "Peso cubano", "$"),
+    ("EUR", "Euro", "€"),
+    ("MXN", "Peso mexicano", "$"),
+    ("COP", "Peso colombiano", "$"),
+    ("DOP", "Peso dominicano", "RD$"),
+    ("ARS", "Peso argentino", "$"),
+    ("CLP", "Peso chileno", "$"),
+    ("PEN", "Sol peruano", "S/"),
+    ("BRL", "Real brasileño", "R$"),
+    ("GTQ", "Quetzal guatemalteco", "Q"),
+    ("CRC", "Colón costarricense", "₡"),
+    ("PAB", "Balboa panameño", "B/."),
+    ("UYU", "Peso uruguayo", "$"),
+    ("PYG", "Guaraní paraguayo", "₲"),
+    ("BOB", "Boliviano", "Bs"),
+]
+MONEDAS_CODIGOS = {c for c, _, _ in MONEDAS}
+MONEDAS_SIMBOLO = {c: s for c, _, s in MONEDAS}
 
 
 def ahora_iso():
@@ -132,6 +158,7 @@ def crear_esquema(conn):
             reserva_cantidad REAL,
             reserva_moneda TEXT NOT NULL DEFAULT 'USD',
             reserva_pagada INTEGER NOT NULL DEFAULT 0,
+            contrato_pagado INTEGER NOT NULL DEFAULT 0,
             fotos_editar INTEGER,
             factura_ref TEXT NOT NULL DEFAULT '',
             trabajadores TEXT NOT NULL DEFAULT '[]',
@@ -272,6 +299,7 @@ def crear_esquema(conn):
                          ("reserva_cantidad", "REAL"),
                          ("reserva_moneda", "TEXT NOT NULL DEFAULT 'USD'"),
                          ("reserva_pagada", "INTEGER NOT NULL DEFAULT 0"),
+                         ("contrato_pagado", "INTEGER NOT NULL DEFAULT 0"),
                          ("fotos_editar", "INTEGER"),
                          ("factura_ref", "TEXT NOT NULL DEFAULT ''"),
                          ("carpeta", "TEXT NOT NULL DEFAULT ''"),
@@ -350,17 +378,33 @@ CAMPOS_JSON = {"piezas", "ofertas_ids", "ofertas_detalle", "items", "lineas",
 
 
 def _norm_telefonos(valor):
-    """Los teléfonos de la sesión (v1.5): una lista de textos no vacíos.
-    El campo único anterior («telefono») migra como primer número."""
+    """Los teléfonos de la sesión (v1.5 lista; v1.12 cada uno con su
+    nombre): una lista de {nombre, numero}. Los textos viejos se
+    normalizan a {nombre: "", numero: texto} sin perder nada, y el
+    campo único anterior («telefono») migra como primer número."""
     salida = []
     if isinstance(valor, list):
         for t in valor:
-            t = str(t or "").strip()
-            if t:
-                salida.append(t)
+            if isinstance(t, dict):
+                nombre = str(t.get("nombre") or "").strip()
+                numero = str(t.get("numero") or "").strip()
+            else:
+                nombre = ""
+                numero = str(t or "").strip()
+            if numero:
+                salida.append({"nombre": nombre, "numero": numero})
     elif isinstance(valor, str) and valor.strip():
-        salida.append(valor.strip())
+        salida.append({"nombre": "", "numero": valor.strip()})
     return salida
+
+
+def _texto_telefonos(valor):
+    """«Mamá · 52345678, Papá · 59876543» para la Actividad (v1.12)."""
+    partes = []
+    for t in _norm_telefonos(valor):
+        partes.append(t["nombre"] + " · " + t["numero"]
+                      if t["nombre"] else t["numero"])
+    return ", ".join(partes)
 
 
 def _norm_items(items):
@@ -396,7 +440,10 @@ def _norm_piezas(piezas):
     """Las piezas de la v1.2 no llevaban cantidad: nace en 1.
     La marca «mia» («La hago yo», v1.9.3) solo se conserva si es
     exactamente True; cualquier otro valor la elimina del dict para
-    no ensuciar los datos que viajan en la sincronización."""
+    no ensuciar los datos que viajan en la sincronización. Igual la
+    marca «pagada» (v1.9.28, «Presupuesto de impresión»): solo True se
+    conserva; ausente es no pagada, salvo sesión Entregada, que se
+    cuenta pagada sin guardarlo en la pieza."""
     if not isinstance(piezas, list):
         return piezas
     salida = []
@@ -410,6 +457,10 @@ def _norm_piezas(piezas):
                 p["mia"] = True
             else:
                 p.pop("mia", None)
+            if p.get("pagada") is True:
+                p["pagada"] = True
+            else:
+                p.pop("pagada", None)
         salida.append(p)
     return salida
 
@@ -513,7 +564,9 @@ def _norm_forma(f):
 
 def _norm_asignaciones(valor):
     """Asignaciones de trabajadores de una sesión (v1.8): lista de
-    {tid, fotos, importe}. «fotos» es el número de fotos de ese
+    {tid, fotos, importe} y, desde la 1.12, «moneda» opcional (la
+    moneda elegida para el salario de esa sesión sola; sin ella vale
+    la del trabajador). «fotos» es el número de fotos de ese
     trabajador en esa sesión (None = vale el de la sesión) e «importe»
     su salario propio de esa sesión (None = vale el de Configuración).
     Lo mal formado se descarta o se corrige a lo seguro."""
@@ -530,7 +583,10 @@ def _norm_asignaciones(valor):
         imp = a.get("importe")
         if isinstance(imp, bool) or not isinstance(imp, (int, float)) or imp < 0:
             imp = None
-        salida.append({"tid": tid, "fotos": fotos, "importe": imp})
+        asig = {"tid": tid, "fotos": fotos, "importe": imp}
+        if a.get("moneda") in MONEDAS_CODIGOS:
+            asig["moneda"] = a["moneda"]
+        salida.append(asig)
     # Un trabajador no puede estar dos veces en la misma sesión: si la
     # lista trajera duplicados, manda la última aparición.
     vistos = {}
@@ -540,7 +596,9 @@ def _norm_asignaciones(valor):
 
 
 def _norm_moneda(m):
-    return m if m in ("USD", "CUP") else "USD"
+    """Moneda válida de la lista de Configuración (v1.9.28); lo demás
+    cae a USD, como antes caía lo que no era USD ni CUP."""
+    return m if m in MONEDAS_CODIGOS else "USD"
 
 
 def _norm_numero(v, defecto=0):
@@ -552,7 +610,8 @@ def _norm_numero(v, defecto=0):
 def _norm_lineas(lineas):
     """Líneas de un envío (v1.5): cada una {sesion_id, pieza, nombre,
     precio, moneda, cantidad}. «pieza» es el id de la pieza de la sesión
-    (o None en las líneas añadidas a mano); la moneda solo USD o CUP y
+    (o None en las líneas añadidas a mano); la moneda es un código
+    de MONEDAS (v1.9.28) y
     la cantidad, un entero de 1 en adelante. Lo mal formado se descarta
     o se corrige a lo seguro, sin inventar datos."""
     if not isinstance(lineas, list):
@@ -597,7 +656,7 @@ def _a_db(campo, valor):
         return json.dumps(_norm_cantidades(valor), ensure_ascii=False)
     if campo == "lineas":
         return json.dumps(_norm_lineas(valor), ensure_ascii=False)
-    if campo == "pagado" or campo == "reserva_pagada":
+    if campo in ("pagado", "reserva_pagada", "contrato_pagado"):
         return 1 if valor else 0
     if campo in ("moneda", "mensajero_moneda", "reserva_moneda"):
         return _norm_moneda(valor)
@@ -653,15 +712,18 @@ def fila_a_dict(fila):
     if "telefonos" in d:
         tels = _norm_telefonos(d["telefonos"])
         if not tels and d.get("telefono"):
-            tels = [str(d["telefono"]).strip()]
+            tels = [{"nombre": "", "numero": str(d["telefono"]).strip()}]
         d["telefonos"] = tels
-        d["telefono"] = tels[0] if tels else ""
+        d["telefono"] = tels[0]["numero"] if tels else ""
     if "pagado" in d:
         d["pagado"] = bool(d["pagado"])
     # La reserva de la sesión (v1.6): «reserva_pagada» sale como
-    # booleano y la moneda siempre es USD o CUP.
+    # booleano y la moneda es un código de MONEDAS.
     if "reserva_pagada" in d:
         d["reserva_pagada"] = bool(d["reserva_pagada"])
+    # Contrato pagado (v1.14): sale como booleano.
+    if "contrato_pagado" in d:
+        d["contrato_pagado"] = bool(d["contrato_pagado"])
     if "reserva_moneda" in d:
         d["reserva_moneda"] = _norm_moneda(d.get("reserva_moneda"))
     # Fotos que se editan (v1.7): enteros de 0 en adelante o None;
@@ -822,13 +884,16 @@ def _diff_sesion_act(conn, antes, despues, con_piezas=True):
         cambios.append("estado: " + _nombre_estado(antes.get("estado_id")) +
                        " → " + _nombre_estado(despues.get("estado_id")))
     cmp_txt("editor", "editor")
-    tels_a = ", ".join(antes.get("telefonos") or []) or (antes.get("telefono") or "")
-    tels_b = ", ".join(despues.get("telefonos") or []) or (despues.get("telefono") or "")
+    tels_a = _texto_telefonos(antes.get("telefonos")) or (antes.get("telefono") or "")
+    tels_b = _texto_telefonos(despues.get("telefonos")) or (despues.get("telefono") or "")
     if tels_a != tels_b:
         cambios.append(f"teléfonos: {_val_act(tels_a)} → {_val_act(tels_b)}")
     ra, rb = _reserva_txt_act(antes), _reserva_txt_act(despues)
     if ra != rb:
         cambios.append(f"reserva: {ra} → {rb}")
+    if bool(antes.get("contrato_pagado")) != bool(despues.get("contrato_pagado")):
+        cambios.append("contrato pagado" if despues.get("contrato_pagado")
+                       else "contrato sin pagar")
     if (antes.get("precio_total") or None) != (despues.get("precio_total") or None):
         def _tot(v):
             return "(sin total)" if v is None else _fmt_moneda(v, "USD")
@@ -1020,7 +1085,8 @@ def _rotulo_envio_de_sesion(conn, sesion_id):
 _INVALIDOS_FS = '<>:"/\\|?*'
 CLAVES_SOLO_PC = {"carpetas_estado", "portadas", "copia_envios",
                   "carpeta_envios", "estructura_nombres", "envio_contador",
-                  "usuarios_on", "salva_segunda", "salva_segunda_carpeta"}
+                  "usuarios_on", "salva_segunda", "salva_segunda_carpeta",
+                  "moneda_1", "moneda_2"}
 PIEZAS_ESTRUCTURA = {"fecha", "tamano", "sesion", "envio", "seguido",
                      "original"}
 SEPARADORES_ESTRUCTURA = {" · ", " - ", "_", " "}
@@ -1816,16 +1882,22 @@ def _fmt_usd(n):
 
 def _fmt_moneda(n, moneda):
     """Espejo del fmtMoneda: los CUP se redondean y separan los miles
-    con espacio; los USD van como _fmt_usd."""
+    con espacio; los USD van como _fmt_usd; las demás monedas, símbolo
+    + cifra con hasta dos decimales y su código (v1.9.28)."""
     if moneda == "CUP":
         entero = int(round(float(n or 0)))
         return f"{entero:,}".replace(",", " ") + " CUP"
-    return _fmt_usd(n)
+    if moneda == "USD":
+        return _fmt_usd(n)
+    simbolo = MONEDAS_SIMBOLO.get(moneda, "$")
+    v = float(n or 0)
+    txt = f"{int(v)}" if v == int(v) else f"{round(v * 100) / 100}".replace(".", ",")
+    return f"{simbolo}{txt} {moneda}"
 
 
 def _txt_importe_envio(lineas):
     """El importe de un envío para el registro: totales por moneda sin
-    sumarlos jamás; si mezcla monedas, «importes en USD y CUP»."""
+    sumarlos jamás; si mezcla monedas, se nombran las que trae."""
     tot = {}
     for ln in _norm_lineas(lineas):
         tot[ln["moneda"]] = tot.get(ln["moneda"], 0) + ln["precio"] * ln["cantidad"]
@@ -1834,7 +1906,7 @@ def _txt_importe_envio(lineas):
     if len(tot) == 1:
         moneda, total = next(iter(tot.items()))
         return f"{_fmt_moneda(total, moneda)} de impresión"
-    return "importes en USD y CUP"
+    return "importes en " + " y ".join(tot.keys())
 
 
 def _desc_sesion(conn, ses):
@@ -1989,7 +2061,7 @@ def migrar_trabajadores(conn):
             tarifa = None
     except (TypeError, ValueError):
         tarifa = None
-    moneda = "CUP" if _ajuste(conn, "editor_moneda", "") == "CUP" else "USD"
+    moneda = _norm_moneda(_ajuste(conn, "editor_moneda", ""))
     nombres = {}
     for r in conn.execute(
             "SELECT nombre FROM editores WHERE borrado=0").fetchall():
@@ -2573,7 +2645,8 @@ def fusionar(conn, entrante, origen):
                       "piezas", "ofertas_ids", "ofertas_detalle",
                       "ofertas_cantidades", "precio_total",
                       "precios_cliente", "historial", "reserva_cantidad",
-                      "reserva_moneda", "reserva_pagada", "fotos_editar",
+                      "reserva_moneda", "reserva_pagada", "contrato_pagado",
+                      "fotos_editar",
                       "factura_ref", "trabajadores", "portada"]),
     ]
     # Carpetas enlazadas antes de la mezcla (v1.9): si el cambio de
@@ -2634,9 +2707,10 @@ def fusionar(conn, entrante, origen):
                 reg = dict(reg)
                 tels = _norm_telefonos(reg.get("telefonos"))
                 if not tels and reg.get("telefono"):
-                    tels = [str(reg["telefono"]).strip()]
+                    tels = [{"nombre": "",
+                             "numero": str(reg["telefono"]).strip()}]
                 reg["telefonos"] = tels
-                reg["telefono"] = tels[0] if tels else ""
+                reg["telefono"] = tels[0]["numero"] if tels else ""
             rid = reg.get("id")
             if not rid:
                 continue
@@ -3771,9 +3845,10 @@ class Manejador(BaseHTTPRequestHandler):
                     " piezas, ofertas_ids, ofertas_detalle, ofertas_cantidades,"
                     " precio_total,"
                     " precios_cliente, historial, reserva_cantidad,"
-                    " reserva_moneda, reserva_pagada, fotos_editar,"
+                    " reserva_moneda, reserva_pagada, contrato_pagado,"
+                    " fotos_editar,"
                     " factura_ref, trabajadores, portada, creado, modificado)"
-                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (sid, datos["estudio_id"], datos.get("fecha", ""),
                      datos.get("hora", ""), datos.get("tipo", ""),
                      datos.get("cliente", ""), datos.get("telefono", ""),
@@ -3792,6 +3867,7 @@ class Manejador(BaseHTTPRequestHandler):
                      _a_db("reserva_cantidad", datos.get("reserva_cantidad")),
                      _a_db("reserva_moneda", datos.get("reserva_moneda")),
                      _a_db("reserva_pagada", datos.get("reserva_pagada")),
+                     _a_db("contrato_pagado", datos.get("contrato_pagado")),
                      _a_db("fotos_editar", datos.get("fotos_editar")),
                      _a_db("factura_ref", datos.get("factura_ref")),
                      _a_db("trabajadores", datos.get("trabajadores")),
@@ -3803,6 +3879,8 @@ class Manejador(BaseHTTPRequestHandler):
                                   _nombre_estado(datos.get("estado_id")))
                 if datos.get("reserva_cantidad"):
                     _res_c.append("reserva " + _reserva_txt_act(datos))
+                if datos.get("contrato_pagado"):
+                    _res_c.append("contrato pagado")
                 _n_of = len(datos.get("ofertas_detalle") or [])
                 if _n_of:
                     _res_c.append(f"{_n_of} oferta"
@@ -4534,16 +4612,18 @@ class Manejador(BaseHTTPRequestHandler):
                     # pasa a ser ese número (v1.5).
                     tels = _norm_telefonos(datos.get("telefonos"))
                     if not tels and datos.get("telefono"):
-                        tels = [str(datos["telefono"]).strip()]
+                        tels = [{"nombre": "",
+                                 "numero": str(datos["telefono"]).strip()}]
                     datos["telefonos"] = tels
-                    datos["telefono"] = tels[0] if tels else ""
+                    datos["telefono"] = tels[0]["numero"] if tels else ""
                 campos = ["estudio_id", "fecha", "hora", "tipo", "cliente",
                           "telefono", "telefonos", "notas", "estado_id",
                           "editor", "piezas",
                           "ofertas_ids", "ofertas_detalle", "ofertas_cantidades",
                           "precio_total",
                           "precios_cliente", "historial", "reserva_cantidad",
-                          "reserva_moneda", "reserva_pagada", "fotos_editar",
+                          "reserva_moneda", "reserva_pagada", "contrato_pagado",
+                          "fotos_editar",
                           "factura_ref", "trabajadores", "portada"]
                 sets = ", ".join(f"{c}=?" for c in campos if c in datos)
                 if sets:
@@ -4571,6 +4651,7 @@ class Manejador(BaseHTTPRequestHandler):
                             "ofertas_cantidades", "precio_total",
                             "precios_cliente", "reserva_cantidad",
                             "reserva_moneda", "reserva_pagada",
+                            "contrato_pagado",
                             "fotos_editar", "factura_ref", "trabajadores",
                             "estado_id"))
                         _cambios = _diff_sesion_act(
@@ -4967,6 +5048,18 @@ class Manejador(BaseHTTPRequestHandler):
                         _ids_t.add(k[len("tiempo_"):])
                 _antes_t = {i: (_ajuste(conn, "tiempo_on_" + i),
                                 _ajuste(conn, "tiempo_" + i)) for i in _ids_t}
+                # Monedas (v1.9.28): solo códigos de la lista; la
+                # segunda vacía, «NINGUNA» o igual a la primera es
+                # «solo una moneda» (sin segunda).
+                if "moneda_1" in datos:
+                    datos["moneda_1"] = _norm_moneda(datos.get("moneda_1"))
+                if "moneda_2" in datos:
+                    m1 = datos.get("moneda_1") or _norm_moneda(
+                        _ajuste(conn, "moneda_1", ""))
+                    m2 = datos.get("moneda_2")
+                    datos["moneda_2"] = "NINGUNA" if (
+                        not m2 or m2 == "NINGUNA" or m2 == m1) \
+                        else _norm_moneda(m2)
                 for clave, valor in datos.items():
                     conn.execute(
                         "INSERT INTO ajustes (clave, valor) VALUES (?, ?)"

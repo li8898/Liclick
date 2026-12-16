@@ -6,17 +6,26 @@ LICLICK guarda las sesiones con su cliente, fecha, lugar y tipo, las ofertas con
 
 ## Plataformas
 
-- **PC (Windows):** el servidor. Instala `Instalar-Liclick-v1.9.27.exe` (está en la Release de esta versión). El instalador no tiene firma: Windows puede mostrar un aviso la primera vez.
-- **iPhone:** un solo HTML, `Liclick-v1.9.27.html`. Ábrelo con Documents by Readdle estando en la misma Wi-Fi que la PC.
-- **Android:** la aplicación `Liclick-v1.9.27.apk` (está en la Release). Es la misma cara del teléfono en una cáscara WebView. Instálala permitiendo la instalación desde esta fuente la primera vez.
+- **PC (Windows):** el servidor. Instala `Instalar-Liclick-v1.14.exe` (está en la Release de esta versión). El instalador no tiene firma: Windows puede mostrar un aviso la primera vez.
+- **iPhone:** un solo HTML, `Liclick-v1.14.html`. Ábrelo con Documents by Readdle estando en la misma Wi-Fi que la PC.
+- **Android:** la aplicación `Liclick-v1.14.apk` (está en la Release). Es la misma cara del teléfono en una cáscara WebView. Instálala permitiendo la instalación desde esta fuente la primera vez.
 
 Las tres plataformas van siempre con el mismo número de versión.
 
+## Novedades de la 1.14
+
+- **Presupuesto de impresión:** cuánto hay que tener guardado cada mes para imprimir los contratos, con tarjetas por mes que se marcan por pieza, por envío, por contrato o por mes entero, y selector de moneda.
+- **Modo claro y oscuro** con botón siempre visible y cambio en círculo que se agranda; fondo plano, sin colores detrás.
+- **Menú de contacto:** al tocar el número del cliente sale WhatsApp, Mensaje, Llamar y Copiar número; cada número puede llevar un nombre (Mamá, Papá…).
+- **Piezas arrastrables** dentro de su grupo en «Lo que contrató», y moneda a elegir al cambiar el salario de un trabajador para una sesión sola.
+- **Barra de abajo solo con iconos** en el teléfono, con el seleccionado subiendo en un círculo verde, y **detalle de la sesión solo para ver**: se edita desde «Editar sesión».
+- **Comprobante de reserva** mientras la sesión está Agendada, aunque no haya cantidad puesta, e interruptor **«Contrato pagado»** para que la factura salga con la línea verde y pendiente en cero.
+
 ## El código
 
-- `codigo-pc/` — el programa de Windows: `servidor.py` (Python 3, solo biblioteca estándar), `aplicacion.py` (la ventana propia) y `static/` (la cara de la PC). El instalador se compila con Nuitka y NSIS (`instalador-liclick-v1927.nsi`).
+- `codigo-pc/` — el programa de Windows: `servidor.py` (Python 3, solo biblioteca estándar), `aplicacion.py` (la ventana propia) y `static/` (la cara de la PC). El instalador se compila con Nuitka y NSIS (`instalador-liclick-v114.nsi`).
 - `android/` — la aplicación Android (Java, una cáscara WebView que carga la misma cara del teléfono desde `assets/`), con su receta de compilación en `COMPILACION.md`. Se compila a mano, sin Gradle, con el mismo método que iMandro.
-- `Liclick-v1.9.27.html` — la cara del teléfono (la misma que lleva el APK en sus assets).
+- `Liclick-v1.14.html` — la cara del teléfono (la misma que lleva el APK en sus assets).
 
 **Tus datos no están aquí:** ni las sesiones, ni los estudios, ni los precios, ni los clientes. Todo eso vive en la base de datos local de cada equipo (`datos.db`), que nunca se publica.
 
