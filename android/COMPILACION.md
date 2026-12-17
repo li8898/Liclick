@@ -44,7 +44,7 @@ Con `JAVA_HOME` exportado y `PATH=$JAVA_HOME/bin:$PATH`,
    resources.arsc en la raíz, assets dentro); el HTML de assets debe
    tener el mismo SHA-256 que el HTML del teléfono de esa versión.
 
-Versiones: v1.9.27 vc1, v1.9.28 vc2, v1.9.29 vc3, v1.9.30 vc4, v1.10 vc5, v1.11 vc6, v1.12 vc7, v1.13 vc8, v1.14 vc9. En la 1.9.28 el `loadUrl` de MainActivity se quedó en v1.9.27 mientras el asset era v1.9.28 y esa APK no abría la cara: al subir versión hay que cambiar las tres cosas (comentario, VERSION_APP y loadUrl) y comprobar que el asset del APK coincide con el loadUrl.
+Versiones: v1.9.27 vc1, v1.9.28 vc2, v1.9.29 vc3, v1.9.30 vc4. En la 1.9.28 el `loadUrl` de MainActivity se quedó en v1.9.27 mientras el asset era v1.9.28 y esa APK no abría la cara: al subir versión hay que cambiar las tres cosas (comentario, VERSION_APP y loadUrl) y comprobar que el asset del APK coincide con el loadUrl.
 La versión visible dentro de la aplicación sale de `VERSION_APP` en
 `MainActivity.java` y del HTML de la cara: ambas deben coincidir con el
 nombre del archivo.

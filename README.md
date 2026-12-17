@@ -9,11 +9,16 @@ LICLICK guarda las sesiones con su cliente, fecha, lugar y tipo, las ofertas con
 
 ## Plataformas
 
-- **PC (Windows):** el servidor. Instala `Instalar-Liclick-v1.14.exe` (está en la Release de esta versión). El instalador no tiene firma: Windows puede mostrar un aviso la primera vez.
-- **iPhone:** un solo HTML, `Liclick-v1.14.html`. Ábrelo con Documents by Readdle estando en la misma Wi-Fi que la PC.
-- **Android:** la aplicación `Liclick-v1.14.apk` (está en la Release). Es la misma cara del teléfono en una cáscara WebView. Instálala permitiendo la instalación desde esta fuente la primera vez.
+- **PC (Windows):** el servidor. Instala `Instalar-Liclick-v1.15.exe` (está en la Release de esta versión). El instalador no tiene firma: Windows puede mostrar un aviso la primera vez.
+- **iPhone:** un solo HTML, `Liclick-v1.15.html`. Ábrelo con Documents by Readdle estando en la misma Wi-Fi que la PC.
+- **Android:** la aplicación `Liclick-v1.15.apk` (está en la Release). Es la misma cara del teléfono en una cáscara WebView. Instálala permitiendo la instalación desde esta fuente la primera vez.
 
 Las tres plataformas van siempre con el mismo número de versión.
+
+## Novedades de la 1.15
+
+- **Barra lateral nueva en la PC:** píldora flotante con las páginas en círculos; solo el círculo de la página tocada sale por fuera, en verde y con su nombre debajo. El contenido gana ancho y Presupuesto sigue cabiendo completo sin scroll.
+- **Entrada que se convierte en la barra:** con las cuentas activadas, la tarjeta de inicio de sesión se encoge, gira y aterriza convertida en la barra — en la PC en la lateral y en el teléfono/Android en la de abajo — una sola barra, y al ponerse en su lugar los iconos y las tarjetas salen en resorte. Sin cuentas, abre como siempre.
 
 ## Novedades de la 1.14
 
@@ -26,9 +31,9 @@ Las tres plataformas van siempre con el mismo número de versión.
 
 ## El código
 
-- `codigo-pc/` — el programa de Windows: `servidor.py` (Python 3, solo biblioteca estándar), `aplicacion.py` (la ventana propia) y `static/` (la cara de la PC). El instalador se compila con Nuitka y NSIS (`instalador-liclick-v114.nsi`).
+- `codigo-pc/` — el programa de Windows: `servidor.py` (Python 3, solo biblioteca estándar), `aplicacion.py` (la ventana propia) y `static/` (la cara de la PC). El instalador se compila con Nuitka y NSIS (`instalador-liclick-v115.nsi`).
 - `android/` — la aplicación Android (Java, una cáscara WebView que carga la misma cara del teléfono desde `assets/`), con su receta de compilación en `COMPILACION.md`. Se compila a mano, sin Gradle, con el mismo método que iMandro.
-- `Liclick-v1.14.html` — la cara del teléfono (la misma que lleva el APK en sus assets).
+- `Liclick-v1.15.html` — la cara del teléfono (la misma que lleva el APK en sus assets).
 
 **Tus datos no están aquí:** ni las sesiones, ni los estudios, ni los precios, ni los clientes. Todo eso vive en la base de datos local de cada equipo (`datos.db`), que nunca se publica.
 

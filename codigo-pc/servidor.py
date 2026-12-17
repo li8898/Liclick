@@ -29,7 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 APP_NAME = "Liclick"  # Nombre definitivo (Liclick, elegido por Liesky).
-VERSION = "1.14"
+VERSION = "1.15"
 PUERTO = 8935
 # Segundos que una conexión espera si la base está ocupada por otra
 # escritura antes de rendirse con «database is locked» (v1.9.1).
