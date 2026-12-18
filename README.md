@@ -4,8 +4,24 @@
 
 LICLICK guarda las sesiones con su cliente, fecha, lugar y tipo, las ofertas contratadas, las piezas por imprimir y los envíos a impresión con sus gastos, tamaños, cantidades y catálogo de precios. Funciona por Wi-Fi local, sin internet y sin cuentas.
 
-> **Se busca colaborador para la aplicación de iOS.**
-> LICLICK ya funciona en PC, Android y en el iPhone como página HTML con Documents by Readdle. Falta la aplicación nativa de iPhone (Swift), usando la de Android como referencia y conectándose solo por Wi-Fi local a la PC. Si te interesa colaborar, lee el llamamiento completo, en español y en inglés: [docs/llamamiento-cliente-iphone.md](docs/llamamiento-cliente-iphone.md).
+<p align="center">
+  <img src="docs/capturas/telefono-claro.png" alt="LICLICK en el teléfono, modo claro" width="260">
+  <img src="docs/capturas/telefono-oscuro.png" alt="LICLICK en el teléfono, modo oscuro" width="260">
+</p>
+
+<p align="center">
+  <img src="docs/capturas/pc-panel.png" alt="Panel de LICLICK en la PC" width="720">
+</p>
+
+> ## Se busca colaborador para la aplicación de iOS
+>
+> LICLICK ya funciona en PC y Android, y en el iPhone como página HTML con Documents by Readdle. Falta la aplicación de iPhone.
+>
+> **No hace falta empezar de cero:** la cara del teléfono ya es una página web completa en un solo archivo, la aplicación de Android es una cáscara que la envuelve y sirve de referencia, y el servidor de la PC ya habla por Wi-Fi local. La aplicación de iOS puede envolver esa misma cara o ser nativa (Swift, React Native…).
+>
+> **Qué se ofrece:** un permiso claro y por escrito solo para la aplicación de iOS ([PERMISO-COLABORADOR-IOS.md](PERMISO-COLABORADOR-IOS.md)): puedes crearla y distribuirla gratis con el nombre LICLICK, tu código de iOS es tuyo y tu nombre va como autor en la aplicación y en este repositorio. LICLICK no es código abierto; el permiso es solo para esta colaboración.
+>
+> Si te interesa, comenta en la tarea [«Crear la aplicación de iOS de LICLICK»](https://github.com/li8898/Liclick/issues/1) o lee el llamamiento completo, en español y en inglés: [docs/llamamiento-cliente-iphone.md](docs/llamamiento-cliente-iphone.md).
 
 ## Plataformas
 
@@ -41,7 +57,9 @@ Las tres plataformas van siempre con el mismo número de versión.
 
 ## Colabora
 
-**Se busca colaborador para hacer la aplicación nativa de iPhone.** La cara del teléfono ya es una página web y hoy se usa en el iPhone con Documents by Readdle; la aplicación de Android sirve de referencia: faltaría la cáscara en Swift para iOS (conexión solo por Wi-Fi). El llamamiento completo, en español y en inglés, está en [docs/llamamiento-cliente-iphone.md](docs/llamamiento-cliente-iphone.md).
+**Se busca colaborador para hacer la aplicación de iPhone.** La cara del teléfono ya es una página web completa y hoy se usa en el iPhone con Documents by Readdle; la aplicación de Android sirve de referencia. La de iOS puede envolver la misma cara o ser nativa (Swift, React Native…), conectándose solo por Wi-Fi local a la PC.
+
+El permiso para el colaborador está escrito y es solo para la aplicación de iOS: crearla y distribuirla gratis con el nombre LICLICK, con tu nombre como autor y tu código tuyo. Léelo en [PERMISO-COLABORADOR-IOS.md](PERMISO-COLABORADOR-IOS.md) y el llamamiento completo, en español y en inglés, en [docs/llamamiento-cliente-iphone.md](docs/llamamiento-cliente-iphone.md). Para apuntarte, comenta en la tarea «Crear la aplicación de iOS de LICLICK».
 
 ## Licencia
 
