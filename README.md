@@ -25,16 +25,28 @@ LICLICK guarda las sesiones con su cliente, fecha, lugar y tipo, las ofertas con
 
 ## Plataformas
 
-- **PC (Windows):** el servidor. Instala `Instalar-Liclick-v1.15.exe` (está en la Release de esta versión). El instalador no tiene firma: Windows puede mostrar un aviso la primera vez.
-- **iPhone:** un solo HTML, `Liclick-v1.15.html`. Ábrelo con Documents by Readdle estando en la misma Wi-Fi que la PC.
-- **Android:** la aplicación `Liclick-v1.15.apk` (está en la Release). Es la misma cara del teléfono en una cáscara WebView. Instálala permitiendo la instalación desde esta fuente la primera vez.
+- **PC (Windows):** el servidor. Instala `Instalar-Liclick-v1.19.exe` (está en la Release de esta versión). El instalador no tiene firma: Windows puede mostrar un aviso la primera vez.
+- **iPhone:** un solo HTML, `Liclick-v1.19.html`. Ábrelo con Documents by Readdle estando en la misma Wi-Fi que la PC.
+- **Android:** la aplicación `Liclick-v1.19.apk` (está en la Release). Es la misma cara del teléfono en una cáscara WebView. Instálala permitiendo la instalación desde esta fuente la primera vez.
 
 Las tres plataformas van siempre con el mismo número de versión.
 
-## Novedades de la 1.15
+## Novedades de la 1.19
 
-- **Barra lateral nueva en la PC:** píldora flotante con las páginas en círculos; solo el círculo de la página tocada sale por fuera, en verde y con su nombre debajo. El contenido gana ancho y Presupuesto sigue cabiendo completo sin scroll.
-- **Entrada que se convierte en la barra:** con las cuentas activadas, la tarjeta de inicio de sesión se encoge, gira y aterriza convertida en la barra — en la PC en la lateral y en el teléfono/Android en la de abajo — una sola barra, y al ponerse en su lugar los iconos y las tarjetas salen en resorte. Sin cuentas, abre como siempre.
+- **Donaciones:** apartado propio «Donaciones» en Ajustes/Configuración con la dirección USDT (red Tron TRC-20), código QR generado sin internet y botón para copiar la dirección.
+
+## Novedades de la 1.18
+
+- **Tableta con navegación lateral** (600–839 px), Presupuesto en dos columnas y tarjetas que se reparten.
+- **Sesiones en PC como lista + detalle fijo**, sin ventana flotante, y anchos máximos centrados; almanaque y Presupuesto completos sin scroll.
+
+## Novedades de la 1.17
+
+- **Barra lateral simétrica en PC**, movimientos fluidos con los tiempos de la casa, menús que nacen del botón tocado y ayuditas al pasar el mouse por cada botón.
+
+## Novedades de la 1.16
+
+- **Sesiones como calendario del mes:** días con foto circular del cliente y nombre, varias sesiones el mismo día, tarjetas que se levantan al tocar el día y botones Retroceder/Avanzar de estado. La foto del cliente se pone y se encuadra desde la propia tarjeta.
 
 ## Novedades de la 1.14
 
@@ -47,13 +59,21 @@ Las tres plataformas van siempre con el mismo número de versión.
 
 ## El código
 
-- `codigo-pc/` — el programa de Windows: `servidor.py` (Python 3, solo biblioteca estándar), `aplicacion.py` (la ventana propia) y `static/` (la cara de la PC). El instalador se compila con Nuitka y NSIS (`instalador-liclick-v115.nsi`).
+- `codigo-pc/` — el programa de Windows: `servidor.py` (Python 3, solo biblioteca estándar), `aplicacion.py` (la ventana propia) y `static/` (la cara de la PC). El instalador se compila con Nuitka y NSIS (`instalador-liclick-v119.nsi`).
 - `android/` — la aplicación Android (Java, una cáscara WebView que carga la misma cara del teléfono desde `assets/`), con su receta de compilación en `COMPILACION.md`. Se compila a mano, sin Gradle, con el mismo método que iMandro.
-- `Liclick-v1.15.html` — la cara del teléfono (la misma que lleva el APK en sus assets).
+- `Liclick-v1.19.html` — la cara del teléfono (la misma que lleva el APK en sus assets).
 
 **Tus datos no están aquí:** ni las sesiones, ni los estudios, ni los precios, ni los clientes. Todo eso vive en la base de datos local de cada equipo (`datos.db`), que nunca se publica.
 
 **Los iconos no están en el repo:** el icono de la PC (`icono.ico`) y el icono de Android (`res/drawable/icono.png`) son binarios y van en el zip de entrega. El icono de Android se dibuja desde el SVG del logo viejo que lleva el propio HTML del teléfono.
+
+## Donaciones
+
+LICLICK es gratis. Si te sirve y quieres apoyar su desarrollo, puedes enviar una donación en **USDT por la red Tron (TRC-20)**:
+
+`TExWmb8jiJBeeK37LF85YX3UYEkbxYrB6S`
+
+Envía solo por la red Tron (TRC-20): enviar por otra red puede hacer que se pierda la donación. ¡Gracias!
 
 ## Colabora
 

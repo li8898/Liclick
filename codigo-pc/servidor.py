@@ -29,7 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 APP_NAME = "Liclick"  # Nombre definitivo (Liclick, elegido por Liesky).
-VERSION = "1.15"
+VERSION = "1.19"
 PUERTO = 8935
 # Segundos que una conexión espera si la base está ocupada por otra
 # escritura antes de rendirse con «database is locked» (v1.9.1).
@@ -166,6 +166,7 @@ def crear_esquema(conn):
             carpeta_base TEXT NOT NULL DEFAULT '',
             carpeta_error TEXT NOT NULL DEFAULT '',
             portada TEXT NOT NULL DEFAULT '',
+            foto_cliente TEXT,
             creado TEXT NOT NULL,
             modificado TEXT NOT NULL,
             borrado INTEGER NOT NULL DEFAULT 0
@@ -306,6 +307,7 @@ def crear_esquema(conn):
                          ("carpeta_base", "TEXT NOT NULL DEFAULT ''"),
                          ("carpeta_error", "TEXT NOT NULL DEFAULT ''"),
                          ("portada", "TEXT NOT NULL DEFAULT ''"),
+                         ("foto_cliente", "TEXT"),
                          ("trabajadores", "TEXT NOT NULL DEFAULT '[]'")):
         if nombre not in columnas:
             conn.execute(f"ALTER TABLE sesiones ADD COLUMN {nombre} {tipo}")
@@ -634,6 +636,24 @@ def _norm_lineas(lineas):
     return salida
 
 
+# Foto del cliente (v1.16): data URL JPEG reducida (~400x400, decenas
+# de KB) o None. El tope es del texto completo del data URL: por
+# encima se descarta (None), nunca se guarda truncada ni enorme.
+MAX_FOTO_CLIENTE = 220000
+
+
+def _norm_foto_cliente(valor):
+    # La marca "sin-foto" (v1.16 corregida): foto quitada a propósito
+    # en «Foto del cliente»; el calendario enseña iniciales aunque la
+    # sesión conserve su portada para la lista.
+    if valor == "sin-foto":
+        return valor
+    if isinstance(valor, str) and valor.startswith("data:image/") \
+            and len(valor) <= MAX_FOTO_CLIENTE:
+        return valor
+    return None
+
+
 def _a_db(campo, valor):
     """Convierte un valor entrante al formato de la base de datos."""
     if campo == "forma":
@@ -642,6 +662,8 @@ def _a_db(campo, valor):
         return _norm_entero_no_neg(valor)
     if campo == "factura_ref":
         return valor if isinstance(valor, str) else ""
+    if campo == "foto_cliente":
+        return _norm_foto_cliente(valor)
     if campo in ("logo", "portada"):
         # El logo del estudio (v1.7) y la foto de portada de la sesión
         # (v1.9) viajan como data URL de imagen. Se acepta solo si
@@ -741,6 +763,10 @@ def fila_a_dict(fila):
     # el número inmutable con su rótulo y el estado de la copia.
     if "portada" in d:
         d["portada"] = d["portada"] if isinstance(d.get("portada"), str) else ""
+    # Foto del cliente (v1.16): data URL reducida o None; una sesión
+    # vieja sin el campo sale con None, sin romper nada.
+    if "foto_cliente" in d or "cliente" in d:
+        d["foto_cliente"] = _norm_foto_cliente(d.get("foto_cliente"))
     if "carpeta" in d:
         d["carpeta"] = d["carpeta"] if isinstance(d.get("carpeta"), str) else ""
     if "carpeta_base" in d:
@@ -956,6 +982,15 @@ def _diff_sesion_act(conn, antes, despues, con_piezas=True):
     if bool(antes.get("portada")) != bool(despues.get("portada")):
         cambios.append("portada puesta" if despues.get("portada")
                        else "portada quitada")
+    def _tiene_foto(v):
+        return isinstance(v, str) and v.startswith("data:image/")
+    if _tiene_foto(antes.get("foto_cliente")) != _tiene_foto(despues.get("foto_cliente")):
+        cambios.append("foto del cliente puesta"
+                       if _tiene_foto(despues.get("foto_cliente"))
+                       else "foto del cliente quitada")
+    elif _tiene_foto(antes.get("foto_cliente")) and \
+            antes.get("foto_cliente") != despues.get("foto_cliente"):
+        cambios.append("foto del cliente cambiada")
     return cambios
 
 
@@ -1166,6 +1201,25 @@ def _portada_error(datos):
         return "la foto de portada no es una imagen válida"
     if len(v) > 900000:
         return "la foto de portada es demasiado grande; elige otra más ligera"
+    return None
+
+
+def _foto_cliente_error(datos):
+    """Validación visible de la foto del cliente (v1.16) en los
+    guardados directos (POST/PUT de sesiones): si no es una imagen
+    reducida se rechaza con error, no se descarta en silencio. En la
+    mezcla (sincronización) manda _a_db: lo enorme o inválido entra
+    como None y no revienta la base."""
+    if "foto_cliente" not in datos:
+        return None
+    v = datos.get("foto_cliente")
+    if v in ("", None, "sin-foto"):
+        return None
+    if not isinstance(v, str) or not v.startswith("data:image/"):
+        return "la foto del cliente no es una imagen válida"
+    if len(v) > MAX_FOTO_CLIENTE:
+        return ("la foto del cliente es demasiado grande; "
+                "elige otra más ligera")
     return None
 
 
@@ -2647,7 +2701,7 @@ def fusionar(conn, entrante, origen):
                       "precios_cliente", "historial", "reserva_cantidad",
                       "reserva_moneda", "reserva_pagada", "contrato_pagado",
                       "fotos_editar",
-                      "factura_ref", "trabajadores", "portada"]),
+                      "factura_ref", "trabajadores", "portada", "foto_cliente"]),
     ]
     # Carpetas enlazadas antes de la mezcla (v1.9): si el cambio de
     # estado de una sesión llega en esta sincronización, al final se
@@ -2674,6 +2728,8 @@ def fusionar(conn, entrante, origen):
         b = actual_raw
         if isinstance(a, (int, float)) and isinstance(b, (int, float)):
             return float(a) != float(b)
+        if campo == "foto_cliente":
+            return a != _norm_foto_cliente(b)
         if campo in CAMPOS_JSON:
             try:
                 return json.loads(a or "null") != json.loads(b or "null")
@@ -2698,6 +2754,10 @@ def fusionar(conn, entrante, origen):
                 # Un teléfono aún en la 1.8 no conoce la portada (v1.9):
                 # su copia de la sesión no debe borrar la que haya.
                 campos_reg = [c for c in campos_reg if c != "portada"]
+            if tabla == "sesiones" and "foto_cliente" not in reg:
+                # Un teléfono aún en la 1.15 no conoce la foto del
+                # cliente (v1.16): su copia no debe borrar la que haya.
+                campos_reg = [c for c in campos_reg if c != "foto_cliente"]
             if tabla == "sesiones" and reg.get("estado_id"):
                 reg = dict(reg, estado_id=_estado_fijo(reg["estado_id"], mapa_sync))
             if tabla == "sesiones" and ("telefono" in reg or "telefonos" in reg):
@@ -3833,7 +3893,7 @@ class Manejador(BaseHTTPRequestHandler):
                             "rotulo": _rotulo_envio(numero, datos.get("fecha"))})
                 return
             if ruta == "/api/sesiones":
-                err_p = _portada_error(datos)
+                err_p = _portada_error(datos) or _foto_cliente_error(datos)
                 if err_p:
                     self._json({"error": err_p}, 400)
                     return
@@ -3847,8 +3907,8 @@ class Manejador(BaseHTTPRequestHandler):
                     " precios_cliente, historial, reserva_cantidad,"
                     " reserva_moneda, reserva_pagada, contrato_pagado,"
                     " fotos_editar,"
-                    " factura_ref, trabajadores, portada, creado, modificado)"
-                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    " factura_ref, trabajadores, portada, foto_cliente, creado, modificado)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (sid, datos["estudio_id"], datos.get("fecha", ""),
                      datos.get("hora", ""), datos.get("tipo", ""),
                      datos.get("cliente", ""), datos.get("telefono", ""),
@@ -3871,7 +3931,8 @@ class Manejador(BaseHTTPRequestHandler):
                      _a_db("fotos_editar", datos.get("fotos_editar")),
                      _a_db("factura_ref", datos.get("factura_ref")),
                      _a_db("trabajadores", datos.get("trabajadores")),
-                     _a_db("portada", datos.get("portada")), t, t),
+                     _a_db("portada", datos.get("portada")),
+                     _a_db("foto_cliente", datos.get("foto_cliente")), t, t),
                 )
                 _res_c = []
                 if datos.get("estado_id"):
@@ -4600,7 +4661,7 @@ class Manejador(BaseHTTPRequestHandler):
                 return
             if ruta.startswith("/api/sesiones/"):
                 rid = ruta.rsplit("/", 1)[1]
-                err_p = _portada_error(datos)
+                err_p = _portada_error(datos) or _foto_cliente_error(datos)
                 if err_p:
                     self._json({"error": err_p}, 400)
                     return
@@ -4624,7 +4685,7 @@ class Manejador(BaseHTTPRequestHandler):
                           "precios_cliente", "historial", "reserva_cantidad",
                           "reserva_moneda", "reserva_pagada", "contrato_pagado",
                           "fotos_editar",
-                          "factura_ref", "trabajadores", "portada"]
+                          "factura_ref", "trabajadores", "portada", "foto_cliente"]
                 sets = ", ".join(f"{c}=?" for c in campos if c in datos)
                 if sets:
                     conn.execute(
@@ -4653,7 +4714,7 @@ class Manejador(BaseHTTPRequestHandler):
                             "reserva_moneda", "reserva_pagada",
                             "contrato_pagado",
                             "fotos_editar", "factura_ref", "trabajadores",
-                            "estado_id"))
+                            "foto_cliente", "estado_id"))
                         _cambios = _diff_sesion_act(
                             conn, dant, ddesp, con_piezas=_con_form)
                         if _cambios:
