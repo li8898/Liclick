@@ -174,6 +174,99 @@ class PuenteCarpetas:
             except Exception:
                 pass
 
+    # ---- Actualización y enlaces (v1.20) ----
+    # Solo el repositorio oficial por HTTPS. La descarga corre en un
+    # hilo con progreso y cancelación; la interfaz lo sigue por
+    # estado_descarga(). Nada se descarga sin que la persona toque.
+    _descarga = {"estado": "reposo", "recibidos": 0, "total": 0, "ruta": ""}
+    _descarga_cancelar = False
+
+    def abrir_enlace(self, url):
+        if isinstance(url, str) and url.startswith(
+                "https://github.com/li8898/Liclick/"):
+            try:
+                import webbrowser
+                webbrowser.open(url)
+                return True
+            except Exception:
+                pass
+        return False
+
+    def descargar_actualizacion(self, url, nombre):
+        import threading
+        if not (isinstance(url, str) and url.startswith(
+                "https://github.com/li8898/Liclick/releases/download/")):
+            return False
+        nombre = os.path.basename(str(nombre or ""))
+        if not nombre.lower().endswith(".exe"):
+            return False
+        if self._descarga.get("estado") == "descargando":
+            return False
+        self._descarga_cancelar = False
+        self._descarga = {"estado": "descargando", "recibidos": 0,
+                          "total": 0, "ruta": ""}
+
+        def bajar():
+            import urllib.request
+            destino_dir = os.path.join(os.path.expanduser("~"), "Downloads")
+            try:
+                os.makedirs(destino_dir, exist_ok=True)
+                destino = os.path.join(destino_dir, nombre)
+                pet = urllib.request.Request(
+                    url, headers={"User-Agent": "LICLICK-actualizacion"})
+                with urllib.request.urlopen(pet, timeout=30) as r:
+                    total = int(r.headers.get("Content-Length") or 0)
+                    self._descarga["total"] = total
+                    recibidos = 0
+                    with open(destino + ".parcial", "wb") as f:
+                        while True:
+                            if self._descarga_cancelar:
+                                raise InterruptedError("cancelada")
+                            trozo = r.read(65536)
+                            if not trozo:
+                                break
+                            f.write(trozo)
+                            recibidos += len(trozo)
+                            self._descarga["recibidos"] = recibidos
+                os.replace(destino + ".parcial", destino)
+                self._descarga = {"estado": "lista", "recibidos": recibidos,
+                                  "total": total or recibidos,
+                                  "ruta": destino}
+            except InterruptedError:
+                try:
+                    os.remove(os.path.join(destino_dir, nombre + ".parcial"))
+                except Exception:
+                    pass
+                self._descarga["estado"] = "cancelada"
+            except Exception:
+                self._descarga["estado"] = "error"
+
+        threading.Thread(target=bajar, daemon=True).start()
+        return True
+
+    def estado_descarga(self):
+        return dict(self._descarga)
+
+    def cancelar_descarga(self):
+        self._descarga_cancelar = True
+        return True
+
+    def abrir_instalador(self, ruta):
+        # Solo el instalador recién descargado en Descargas; Windows
+        # enseña su aviso de siempre y la persona confirma.
+        try:
+            descargas = os.path.join(os.path.expanduser("~"), "Downloads")
+            if (isinstance(ruta, str)
+                    and os.path.dirname(os.path.abspath(ruta)) == descargas
+                    and ruta.lower().endswith(".exe")
+                    and os.path.isfile(ruta)):
+                if sys.platform == "win32":
+                    os.startfile(ruta)  # noqa: S606
+                    return True
+        except Exception:
+            pass
+        return False
+
 
 def _esperar_servidor(segundos=15):
     """Espera a que el servidor responda de verdad (v1.9.4): antes

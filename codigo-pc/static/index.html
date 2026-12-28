@@ -7565,6 +7565,284 @@ function copiarDonacion(b) {
     navigator.clipboard.writeText(DIRECCION_DONACION).then(hecho).catch(respaldo);
   else respaldo();
 }
+// ===== v1.20 · Actualización con aviso + Reportar un error =====
+// Maqueta aprobada 27 dic 2026. Único dueño en esta cara de la
+// comprobación, el aviso, la descarga y el reporte. LICLICK sigue
+// offline: solo al abrir (si el interruptor está encendido) y al
+// tocar «Buscar actualización» se pregunta a GitHub, y solo al repo
+// oficial por HTTPS. Nada se descarga ni se envía solo: descargar,
+// instalar y publicar el reporte los decide la persona.
+const VERSION_LICLICK = "1.20";
+const CARA_LICLICK = "pc"; // "tel" o "pc"
+const REPO_LICLICK = "li8898/Liclick";
+const API_ULTIMA_RELEASE = "https://api.github.com/repos/" + REPO_LICLICK + "/releases/latest";
+let estadoAct = { fase: "reposo", versionNueva: "", notas: "", url: "", nombre: "", tamano: 0, progreso: 0, ruta: "" };
+let comprobandoAct = false;
+let cancelandoAct = false;
+
+function plataformaLiclick() {
+  if (CARA_LICLICK === "pc") return "PC (Windows)";
+  const ua = navigator.userAgent || "";
+  if (/Android/i.test(ua)) return "Android";
+  if (/iPhone|iPad|iPod/i.test(ua)) return "iPhone";
+  return "Teléfono";
+}
+function extensionDescargaAct() {
+  if (CARA_LICLICK === "pc") return ".exe";
+  return plataformaLiclick() === "Android" ? ".apk" : ".html";
+}
+function textoDescargaAct() {
+  if (CARA_LICLICK === "pc") return "el instalador de la PC (sin firma, como siempre)";
+  if (plataformaLiclick() === "Android") return "el APK de Android (misma firma: instala encima conservando tus datos)";
+  return "el HTML nuevo para Documents (en iPhone no se instala solo: se te da el enlace y lo sustituyes a mano)";
+}
+function avisoActualizacionEncendido() {
+  try { return localStorage.getItem("liclick_aviso_actualizacion") !== "0"; } catch (e) { return true; }
+}
+function hayVersionNuevaAct() {
+  return !!estadoAct.versionNueva && compararVersionesAct(estadoAct.versionNueva, VERSION_LICLICK) > 0;
+}
+function compararVersionesAct(a, b) {
+  const pa = String(a).replace(/^v/i, "").split(".").map(n => parseInt(n, 10) || 0);
+  const pb = String(b).replace(/^v/i, "").split(".").map(n => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d) return d;
+  }
+  return 0;
+}
+function subActualizacion() {
+  return avisoActualizacionEncendido() && hayVersionNuevaAct()
+    ? '<span style="color:#16A34A;font-weight:800">\u25CF Hay una versión nueva: ' + esc(estadoAct.versionNueva) + '</span>'
+    : "Versión " + VERSION_LICLICK + " · buscar si hay una nueva";
+}
+function marcarAvisoActualizacion() {
+  const ver = avisoActualizacionEncendido() && hayVersionNuevaAct();
+  if (CARA_LICLICK === "tel") {
+    const engranaje = document.getElementById("btn-ajustes-tel");
+    if (engranaje) {
+      engranaje.style.position = "relative";
+      let punto = document.getElementById("punto-actualizacion");
+      if (ver && !punto) {
+        punto = document.createElement("span");
+        punto.id = "punto-actualizacion";
+        punto.setAttribute("aria-label", "Hay una versión nueva de LICLICK");
+        punto.style.cssText = "position:absolute;top:1px;right:1px;width:11px;height:11px;border-radius:50%;background:#16A34A;border:2px solid var(--tarjeta)";
+        engranaje.appendChild(punto);
+      } else if (!ver && punto) punto.remove();
+    }
+    // Si el índice de Ajustes está en pantalla, su entrada se pone al día.
+    if (typeof vista !== "undefined" && vista === "ajustes" && !ajusteSeccion) pintar();
+  } else {
+    const tx = document.querySelector('.cfg-index [data-sec="actualizacion"] .it-tx');
+    if (tx) tx.innerHTML = "Actualización" + (ver ? ' <span style="color:#16A34A">\u25CF</span>' : "");
+  }
+  const cuerpo = document.getElementById("act-cuerpo");
+  if (cuerpo) cuerpo.innerHTML = cuerpoActualizacion();
+}
+function alternarAvisoActualizacion(b) {
+  const encendido = !avisoActualizacionEncendido();
+  try { localStorage.setItem("liclick_aviso_actualizacion", encendido ? "1" : "0"); } catch (e) {}
+  b.classList.toggle("on", encendido);
+  b.setAttribute("aria-checked", encendido);
+  marcarAvisoActualizacion();
+}
+function pillAct(txt, color) {
+  return '<span style="display:inline-block;padding:5px 12px;border-radius:999px;background:' + color + ';color:#fff;font-size:13px;font-weight:700">' + txt + '</span>';
+}
+function notasReleaseAct() {
+  // Las notas vienen de GitHub: se enseñan como texto, nunca como HTML.
+  const lineas = String(estadoAct.notas || "").split("\n")
+    .map(l => l.replace(/^#+\s*/, "").replace(/^\s*[-*]\s+/, "").replace(/\*\*/g, "").trim())
+    .filter(l => l && !/^https?:\/\//.test(l)).slice(0, 12);
+  if (!lineas.length) return "";
+  return '<div style="margin-top:14px;padding:14px;border:1px solid var(--borde);border-radius:14px">' +
+    '<div style="font-size:15px;font-weight:700;color:var(--texto);margin-bottom:6px">Qué trae la ' + esc(estadoAct.versionNueva) + '</div>' +
+    '<ul style="font-size:14px;color:var(--tenue);line-height:1.65;padding-left:19px;margin:0">' +
+    lineas.map(l => "<li>" + esc(l) + "</li>").join("") + "</ul>" +
+    '<p style="font-size:13px;color:var(--tenue);font-weight:600;line-height:1.55;margin-top:10px">Se descarga: ' + textoDescargaAct() + '. Tus datos se conservan al instalar encima.</p></div>';
+}
+function cuerpoActualizacion() {
+  const p = 'font-size:15px;color:var(--tenue);line-height:1.6';
+  const encendido = avisoActualizacionEncendido();
+  let h = '<p style="' + p + ';margin:0 0 12px">LICLICK trabaja sin internet. Al abrirla, si hay internet, comprueba sola en GitHub si hay una versión nueva y te avisa con un punto en Ajustes; si no hay internet, no molesta. <b>Descargar e instalar, solo cuando tú toques.</b></p>' +
+    '<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:12px 14px;border:1px solid var(--borde);border-radius:14px">' +
+    '<div style="flex:1;min-width:0"><div style="font-weight:600;font-size:15px;color:var(--texto)">Avisarme cuando haya una versión nueva</div>' +
+    '<div style="font-size:13px;color:var(--tenue);font-weight:600;line-height:1.5">' +
+    (encendido ? "Al abrir, si hay internet, comprueba sola y te avisa con un punto en Ajustes. Descargar, solo cuando tú toques."
+               : "Apagado: no comprobará al abrir ni te avisará. Puedes buscar a mano con el botón cuando quieras.") + '</div></div>' +
+    '<button type="button" class="ios26' + (encendido ? " on" : "") + '" role="switch" aria-checked="' + encendido + '" aria-label="Avisarme cuando haya una versión nueva" onclick="alternarAvisoActualizacion(this)"></button></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">' +
+    pillAct("Tu versión: " + VERSION_LICLICK, "#64748B") + pillAct(plataformaLiclick(), "#64748B") + '</div>';
+  if (estadoAct.fase === "buscando") {
+    h += '<p style="' + p + '">Preguntando en GitHub…</p>';
+  } else if (estadoAct.fase === "aldia") {
+    h += pillAct("Estás al día ✓", "#16A34A") +
+      '<p style="' + p + ';margin-top:12px">La última versión en GitHub es la ' + esc(estadoAct.versionNueva || VERSION_LICLICK) + ', la misma que tienes. No hay nada que descargar.</p>' +
+      '<button type="button" class="btn sec" style="margin-top:12px" onclick="buscarActualizacion()">Buscar otra vez</button>';
+  } else if (estadoAct.fase === "nueva") {
+    h += pillAct("Hay una versión nueva: " + esc(estadoAct.versionNueva), "#16A34A") + notasReleaseAct() +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">' +
+      '<button type="button" class="btn" onclick="descargarActualizacion()">Descargar la ' + esc(estadoAct.versionNueva) + '</button>' +
+      '<button type="button" class="btn sec" onclick="ahoraNoActualizacion()">Ahora no</button></div>';
+  } else if (estadoAct.fase === "descargando") {
+    const pc = Math.max(0, Math.min(100, Math.round(estadoAct.progreso || 0)));
+    h += '<p style="' + p + '">Descargando ' + esc(estadoAct.nombre) + '… al terminar se abre el instalador y tú confirmas. LICLICK no se cierra sola ni pierde tus datos.</p>' +
+      '<div style="height:10px;border-radius:999px;background:var(--borde);margin-top:12px;overflow:hidden"><div id="act-barra" style="height:100%;width:' + pc + '%;background:#16A34A;border-radius:999px"></div></div>' +
+      '<p id="act-progreso" style="font-size:13px;color:var(--tenue);font-weight:600;margin-top:8px">' + pc + ' % · puedes cancelar y seguir trabajando</p>' +
+      '<button type="button" class="btn sec" style="margin-top:10px" onclick="cancelarDescargaActualizacion()">Cancelar descarga</button>';
+  } else if (estadoAct.fase === "descargada") {
+    h += pillAct("Descargada ✓", "#16A34A") +
+      '<p style="' + p + ';margin-top:12px">' + esc(estadoAct.ruta
+        ? "Quedó guardada en " + estadoAct.ruta + " y el instalador se abrió: confirma tú la instalación. Tus datos se conservan."
+        : "La descarga se abrió en tu navegador o en la aplicación de descargas. Cuando termine, ábrela para instalar encima: tus datos se conservan.") + '</p>' +
+      '<button type="button" class="btn sec" style="margin-top:12px" onclick="buscarActualizacion()">Buscar otra vez</button>';
+  } else if (estadoAct.fase === "sininternet") {
+    h += pillAct("Sin conexión con GitHub", "#D97706") +
+      '<p style="' + p + ';margin-top:12px">No se pudo preguntar: puede que no haya internet o que GitHub no responda desde tu red. Tu LICLICK sigue trabajando igual, sin internet como siempre. También puedes actualizar a mano desde Drive, como hasta ahora.</p>' +
+      '<button type="button" class="btn sec" style="margin-top:12px" onclick="buscarActualizacion()">Intentarlo de nuevo</button>';
+  } else {
+    h += '<button type="button" class="btn" onclick="buscarActualizacion()">Buscar actualización</button>' +
+      '<p style="font-size:13px;color:var(--tenue);font-weight:600;line-height:1.55;margin-top:12px">Necesita internet solo en ese momento. Sin internet, te lo dice claro y no pasa nada.</p>';
+  }
+  return h;
+}
+function tarjetaActualizacion() {
+  return '<div id="act-cuerpo">' + cuerpoActualizacion() + '</div>';
+}
+function ahoraNoActualizacion() {
+  estadoAct.fase = "reposo"; // el punto de aviso se queda: la nueva sigue ahí
+  marcarAvisoActualizacion();
+}
+async function comprobarActualizacion(manual) {
+  if (comprobandoAct) return;
+  comprobandoAct = true;
+  if (manual) { estadoAct.fase = "buscando"; marcarAvisoActualizacion(); }
+  try {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const plazo = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
+    const r = await fetch(API_ULTIMA_RELEASE, {
+      headers: { "Accept": "application/vnd.github+json" },
+      signal: ctrl ? ctrl.signal : undefined
+    });
+    if (plazo) clearTimeout(plazo);
+    if (!r.ok) throw new Error("GitHub respondió " + r.status);
+    const rel = await r.json();
+    const version = String(rel.tag_name || "").replace(/^v/i, "");
+    if (!version) throw new Error("Release sin versión");
+    const ext = extensionDescargaAct();
+    const asset = (rel.assets || []).find(a => String(a.name || "").toLowerCase().endsWith(ext));
+    estadoAct.versionNueva = version;
+    estadoAct.notas = rel.body || "";
+    estadoAct.url = asset ? asset.browser_download_url : "";
+    estadoAct.nombre = asset ? asset.name : "";
+    estadoAct.tamano = asset ? asset.size : 0;
+    estadoAct.fase = hayVersionNuevaAct() ? "nueva" : "aldia";
+  } catch (e) {
+    // Al abrir, sin internet no molesta: se queda en reposo y sin aviso.
+    estadoAct.fase = manual ? "sininternet" : "reposo";
+  } finally {
+    comprobandoAct = false;
+    marcarAvisoActualizacion();
+  }
+}
+function buscarActualizacion() { comprobarActualizacion(true); }
+function puentePCAct() {
+  return (typeof window !== "undefined" && window.pywebview && window.pywebview.api) ? window.pywebview.api : null;
+}
+async function descargarActualizacion() {
+  if (!estadoAct.url) { estadoAct.fase = "sininternet"; marcarAvisoActualizacion(); return; }
+  const puente = CARA_LICLICK === "pc" ? puentePCAct() : null;
+  if (!puente || !puente.descargar_actualizacion) {
+    // Teléfono/tableta (y PC en navegador): la descarga la hace el
+    // sistema; Android pedirá permiso y confirmación al instalar.
+    abrirEnlaceLiclick(estadoAct.url);
+    estadoAct.fase = "descargada"; estadoAct.ruta = "";
+    marcarAvisoActualizacion();
+    return;
+  }
+  cancelandoAct = false;
+  estadoAct.fase = "descargando"; estadoAct.progreso = 0;
+  marcarAvisoActualizacion();
+  try {
+    await puente.descargar_actualizacion(estadoAct.url, estadoAct.nombre);
+    for (;;) {
+      const e = await puente.estado_descarga();
+      if (e.total > 0) {
+        estadoAct.progreso = Math.round(e.recibidos * 100 / e.total);
+        const barra = document.getElementById("act-barra");
+        const txt = document.getElementById("act-progreso");
+        if (barra) barra.style.width = estadoAct.progreso + "%";
+        if (txt) txt.textContent = estadoAct.progreso + " % · puedes cancelar y seguir trabajando";
+      }
+      if (e.estado === "lista") {
+        estadoAct.fase = "descargada"; estadoAct.ruta = e.ruta || "";
+        marcarAvisoActualizacion();
+        if (puente.abrir_instalador && estadoAct.ruta) puente.abrir_instalador(estadoAct.ruta);
+        return;
+      }
+      if (e.estado === "cancelada") { estadoAct.fase = "nueva"; marcarAvisoActualizacion(); return; }
+      if (e.estado === "error") { estadoAct.fase = "sininternet"; marcarAvisoActualizacion(); return; }
+      await new Promise(res => setTimeout(res, 300));
+    }
+  } catch (e) {
+    estadoAct.fase = cancelandoAct ? "nueva" : "sininternet";
+    marcarAvisoActualizacion();
+  }
+}
+function cancelarDescargaActualizacion() {
+  cancelandoAct = true;
+  const puente = puentePCAct();
+  if (puente && puente.cancelar_descarga) puente.cancelar_descarga();
+}
+function abrirEnlaceLiclick(url) {
+  const puente = CARA_LICLICK === "pc" ? puentePCAct() : null;
+  if (puente && puente.abrir_enlace) { puente.abrir_enlace(url); return; }
+  window.open(url, "_blank");
+}
+// ---- Reportar un error (al repo, sin datos de sesiones) ----
+function textoReporte() {
+  const que = (document.getElementById("rep-que") || {}).value || "";
+  const pasos = (document.getElementById("rep-pasos") || {}).value || "";
+  return "Error en LICLICK " + VERSION_LICLICK + " (" + plataformaLiclick() + ")\n\n" +
+    "Qué pasó:\n" + que + "\n\nPasos para repetirlo:\n" + pasos +
+    "\n\n(Reporte escrito desde la aplicación; no lleva datos de sesiones.)";
+}
+function copiarReporte(b) {
+  const hecho = () => { const t = b.textContent; b.textContent = "¡Reporte copiado!"; setTimeout(() => { b.textContent = t; }, 2200); };
+  const respaldo = () => {
+    const i = document.createElement("textarea");
+    i.value = textoReporte();
+    document.body.appendChild(i); i.select();
+    try { document.execCommand("copy"); hecho(); } catch (e) {}
+    i.remove();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(textoReporte()).then(hecho).catch(respaldo);
+  else respaldo();
+}
+function abrirIssueLiclick() {
+  const titulo = encodeURIComponent("Error en LICLICK " + VERSION_LICLICK + " (" + plataformaLiclick() + ")");
+  const cuerpo = encodeURIComponent(textoReporte());
+  abrirEnlaceLiclick("https://github.com/" + REPO_LICLICK + "/issues/new?title=" + titulo + "&body=" + cuerpo);
+}
+function tarjetaReportes() {
+  const p = 'font-size:15px;color:var(--tenue);line-height:1.6';
+  return '<p style="' + p + ';margin:0 0 6px">Cuéntanos qué falló. La versión y tu aparato se ponen solos; <b>no se envía nada de tus sesiones ni de tus clientes</b>.</p>' +
+    '<p style="font-size:13px;color:var(--tenue);font-weight:600;line-height:1.55;margin:0 0 14px">GitHub pide una cuenta para publicar el reporte en el repositorio. Si no tienes cuenta, cópialo y pégalo donde quieras (por ejemplo, en un mensaje). Nada se envía solo: tú decides.</p>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">' +
+    pillAct("LICLICK " + VERSION_LICLICK, "#64748B") + pillAct(plataformaLiclick(), "#64748B") + '</div>' +
+    '<div class="field"><label for="rep-que">¿Qué pasó?</label>' +
+    '<textarea id="rep-que" rows="3" placeholder="Por ejemplo: al tocar Editar sesión, la pantalla se quedó en blanco"></textarea></div>' +
+    '<div class="field"><label for="rep-pasos">Pasos para repetirlo</label>' +
+    '<textarea id="rep-pasos" rows="3" placeholder="1. Abrí Sesiones  2. Toqué el día de hoy  3. …"></textarea></div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">' +
+    '<button type="button" class="btn" onclick="abrirIssueLiclick()">Abrir en GitHub (con cuenta)</button>' +
+    '<button type="button" class="btn sec" onclick="copiarReporte(this)">Copiar el reporte</button></div>';
+}
+// Al abrir: si el aviso está encendido, comprueba sola sin molestar.
+setTimeout(() => { if (avisoActualizacionEncendido()) comprobarActualizacion(false); }, 1500);
+
 const SECCIONES_CFG_PC = [
   { id: "apariencia", nombre: "Apariencia" },
   { id: "datos", nombre: "Tus datos" },
@@ -7581,7 +7859,9 @@ const SECCIONES_CFG_PC = [
   { id: "usuarios", nombre: "Usuarios y permisos" },
   { id: "novedades", nombre: "Novedades de la versión" },
   { id: "info", nombre: "Información" },
-  { id: "donaciones", nombre: "Donaciones" }
+  { id: "donaciones", nombre: "Donaciones" },
+  { id: "actualizacion", nombre: "Actualización" },
+  { id: "reportes", nombre: "Reportar un error" }
 ];
 function temaActualPC() {
   return document.documentElement.dataset.tema === "claro" ? "claro" : "oscuro";
@@ -8054,8 +8334,10 @@ function vistaConfig() {
     '<p id="cfg-mant-resultado" style="font-size:14px;color:var(--suave);margin-top:12px"></p></div>';
   S_.usuarios = '<p style="font-size:15px;color:var(--tenue);line-height:1.6;margin-bottom:4px">Cada persona entra con su cuenta y ve solo lo que tú le permitas: qué apartados ve y qué puede hacer en cada uno — ver, crear, editar, borrar. Las cuentas se crean aquí, en tu PC; el teléfono recibe la lista al sincronizar y comprueba la contraseña sin conexión. Todo lo que haga cada uno queda firmado con su nombre en la Actividad, y la PC vuelve a comprobar los permisos cuando el teléfono sincroniza.</p>' +
     '<div id="usuarios-lista"><p style="font-size:14px;color:var(--suave)">Cargando…</p></div>';
-  S_.novedades = '<div style="font-size:17px;font-weight:600;color:var(--texto);margin-bottom:8px">Novedades de la versión 1.19</div>' +
+  S_.novedades = '<div style="font-size:17px;font-weight:600;color:var(--texto);margin-bottom:8px">Novedades de la versión 1.20</div>' +
     '<ul style="font-size:15px;color:var(--tenue);line-height:1.65;padding-left:19px">' +
+    "<li><b>Actualización con aviso</b>: en Configuración hay un apartado nuevo, «Actualización». Al abrir la aplicación, si hay internet, comprueba sola en GitHub si hay una versión nueva y te avisa con un punto verde junto a «Actualización»; descargar e instalar, solo cuando tú toques, con su progreso y Cancelar. Puedes apagar el aviso con su interruptor.</li>" +
+    "<li><b>Reportar un error</b>: apartado nuevo en Configuración para contar qué falló. La versión y tu aparato se ponen solos, sin datos de tus sesiones; se abre en GitHub ya escrito (con cuenta) o lo copias para pegarlo donde quieras. Nada se envía solo.</li>" +
     "<li><b>Donaciones</b>: LICLICK sigue siendo gratis. Si te sirve y quieres apoyar su desarrollo, en Configuración hay un apartado nuevo, «Donaciones», con un código QR y la dirección para enviar USDT por la red Tron (TRC-20), y un botón para copiarla. Todo lo demás sigue igual.</li>" +
     "<li><b>Sesiones: lista y detalle lado a lado</b>: en Sesiones, en Lista, la lista queda a la izquierda y al tocar una sesión su detalle se abre fijo a la derecha, sin ventana encima ni vacío en el centro. Retroceder y Avanzar están en la fila y en el detalle; Guardar y Cancelar como siempre. El calendario con sus tarjetas levantadas no cambia.</li>" +
     "<li><b>Anchos con medida</b>: Configuración, Edición, Revisión, Impresión, Cierre, Actividad, Ofertas y Precios ya no se estiran a todo el ancho en pantallas grandes: quedan centrados con un ancho máximo cómodo de leer. El almanaque y Presupuesto siguen fluidos y completos sin scroll.</li>" +
@@ -8099,6 +8381,8 @@ function vistaConfig() {
     "Versión " + S.version + "<br>Creador: Liesky Vázquez<br>© 2026 Liesky Vázquez · Todos los derechos reservados</div>" +
     '<p style="margin-top:10px;font-size:15px;color:var(--tenue);line-height:1.6">Control de sesiones fotográficas y de su edición, pensado para trabajar sin internet: la PC guarda los datos y el teléfono se sincroniza con ella por la red local.</p>';
   S_.donaciones = tarjetaDonaciones();
+  S_.actualizacion = tarjetaActualizacion();
+  S_.reportes = tarjetaReportes();
   const orden = ordenCfgPC();
   let html = '<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div class="h1" style="flex:1;margin:0">Configuración</div>' +
     '<button title="Restablecer el orden de los apartados" class="btn sec" onclick="restablecerOrdenCfgPC()">Restablecer orden</button></div>' +
@@ -8106,7 +8390,7 @@ function vistaConfig() {
     '<div class="cfg-layout"><div class="card cfg-index"><div class="sec-t">Ajustes</div>' +
     orden.map(id => {
       const s = SECCIONES_CFG_PC.find(x => x.id === id);
-      return '<button title="' + "Ir a " + s.nombre + '" class="it' + (cfgSeccionPC === id ? " on" : "") + (cfgSucioPC[id] ? " sucio" : "") + '" data-sec="' + id + '" onclick="irSeccionCfgPC(\'' + id + "')\"><span class=\"dot\"></span><span class=\"it-tx\">" + s.nombre + "</button>";
+      return '<button title="' + "Ir a " + s.nombre + '" class="it' + (cfgSeccionPC === id ? " on" : "") + (cfgSucioPC[id] ? " sucio" : "") + '" data-sec="' + id + '" onclick="irSeccionCfgPC(\'' + id + "')\"><span class=\"dot\"></span><span class=\"it-tx\">" + s.nombre + (id === "actualizacion" && avisoActualizacionEncendido() && hayVersionNuevaAct() ? ' <span style="color:#16A34A">\u25CF</span>' : "") + "</span></button>";
     }).join("") +
     '<p style="font-size:13px;color:var(--suave);font-weight:600;line-height:1.55;margin-top:10px">Trabajadores, la carpeta de envíos y la estructura de nombres se guardan solos al cambiarlos; las demás tarjetas, con su propio botón. Si una tarjeta tiene cambios sin guardar, su nombre lleva un punto naranja.</p></div>' +
     '<div class="cfg-cards">' +

@@ -10,7 +10,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-/** Liclick v1.19 — Cáscara WebView para Android. Creador: Liesky Vázquez.
+/** Liclick v1.20 — Cáscara WebView para Android. Creador: Liesky Vázquez.
  *  Muestra la misma cara del teléfono (un solo HTML en assets) que se usa
  *  en el iPhone. La cara habla con el servidor de la PC por Wi-Fi local
  *  (fetch a http://<ip-de-la-pc>:8935), igual que en el iPhone: por eso
@@ -18,10 +18,10 @@ import android.webkit.WebViewClient;
  *  activa el tráfico en claro. La vista solo puede navegar dentro de la
  *  cara empaquetada (file:///android_asset/); los enlaces del menú de
  *  contacto (tel:, sms: y https://wa.me/...) se abren en las
- *  aplicaciones del teléfono (v1.19) y cualquier otra navegación se
+ *  aplicaciones del teléfono (v1.17) y cualquier otra navegación se
  *  bloquea. */
 public class MainActivity extends Activity {
-    public static final String VERSION_APP = "1.19";
+    public static final String VERSION_APP = "1.20";
     public static final String CREADOR = "Liesky Vázquez";
 
     private WebView web;
@@ -48,7 +48,11 @@ public class MainActivity extends Activity {
                 // de LICLICK. Si no hay aplicación para abrirlo, no
                 // pasa nada (no se rompe la cara).
                 if (url.startsWith("tel:") || url.startsWith("sms:")
-                        || url.startsWith("https://wa.me/")) {
+                        || url.startsWith("https://wa.me/")
+                        // v1.20: reporte y descarga de actualización
+                        // solo del repositorio oficial.
+                        || url.startsWith("https://github.com/li8898/Liclick/issues/new")
+                        || url.startsWith("https://github.com/li8898/Liclick/releases/download/")) {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW,
                                 Uri.parse(url)));
@@ -70,7 +74,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        web.loadUrl("file:///android_asset/Liclick-v1.19.html");
+        web.loadUrl("file:///android_asset/Liclick-v1.20.html");
     }
 
     /** El botón Atrás vuelve dentro de la cara si hay a dónde volver;
