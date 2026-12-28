@@ -944,13 +944,6 @@ html[data-tema="oscuro"] .dc4 { --sc: #94A3B8; --st: rgba(148, 163, 184, .18); }
 [data-tema="oscuro"] .dchip.gris { color: #94A3B8; }
 [data-tema="oscuro"] .dres .v.verde, [data-tema="oscuro"] .dfalta b.verde, [data-tema="oscuro"] .dsuma .gt { color: #4ADE80; }
 [data-tema="oscuro"] .dfalta b.rojo, [data-tema="oscuro"] .daviso { color: #FCA5A5; }
-@media (max-width: 1200px) {
-  .dgrid { grid-template-columns: repeat(2, 1fr); }
-  .dresumen { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 700px) {
-  .dgrid { grid-template-columns: 1fr; }
-}
 @media (prefers-reduced-motion: reduce) {
   .dhoja.danimar, .dtarjeta.dvolteando { animation: none !important; }
 }
@@ -1475,13 +1468,6 @@ body:has(#c116-velo.abierto) #c116-capa{
   #modal.detalle118>div:has(>button[onclick^="pasoDesdeModal"]){
     grid-column:1/-1; }
 }
-@media (max-width:1400px){
-  .ses118-layout{ grid-template-columns:360px minmax(0,1fr); }
-}
-@media (max-width:1080px){
-  .ses118-layout{ grid-template-columns:minmax(0,1fr); }
-  .ses118-lista,.ses118-detalle{ position:static; max-height:none; }
-}
 @media (prefers-reduced-motion:reduce){
   #modal.detalle118{ animation:none !important; } }
 @media (forced-colors:active){
@@ -1496,6 +1482,97 @@ body:has(#c116-velo.abierto) #c116-capa{
 }
 </style>
 
+<style>
+/* ===== v1.21 · Ventana pequeña igual que maximizada =====
+   Un solo dueño de las reglas de ancho y alto de la ventana: aquí
+   viven todas (las de Sesiones lista+detalle y Presupuesto que
+   estaban dispersas se movieron a este bloque, sin cambiarlas).
+   Causa del corte: la barra lateral necesita unos 850 px de alto
+   (logo + tema + 9 vistas + estudio) y la ventana abre a 820, así
+   que Configuración y el botón de estudio quedaban fuera, sin
+   forma de llegar a ellos; y Configuración pedía 943 px de ancho
+   fijos entre índice y tarjetas. Ahora la barra se compacta por
+   escalones según el alto y lo demás se reordena según el ancho:
+   nada cortado ni fuera de pantalla, y a 1920×1080 todo sigue
+   exactamente como estaba. */
+
+/* --- Sesiones lista+detalle y Presupuesto (movidas tal cual) --- */
+@media (max-width:1400px){
+  .ses118-layout{ grid-template-columns:360px minmax(0,1fr); }
+}
+@media (max-width:1080px){
+  .ses118-layout{ grid-template-columns:minmax(0,1fr); }
+  .ses118-lista,.ses118-detalle{ position:static; max-height:none; }
+}
+@media (max-width:1200px){
+  .dgrid{ grid-template-columns:repeat(2,1fr); }
+  .dresumen{ grid-template-columns:repeat(2,1fr); }
+}
+@media (max-width:700px){
+  .dgrid{ grid-template-columns:1fr; }
+}
+
+/* --- Ancho: el contenido se reordena, nunca se sale --- */
+@media (max-width:1240px){
+  .main{ padding:20px; }
+}
+@media (max-width:1120px){
+  .cfg-layout{ gap:16px; }
+  .cfg-index{ width:212px; }
+}
+@media (max-width:1000px){
+  /* Configuración: el índice pasa arriba y las tarjetas ocupan
+     todo el ancho; las tablas anchas ruedan dentro de su tarjeta. */
+  .cfg-layout{ flex-direction:column; }
+  .cfg-index{ position:static; width:100%; max-height:none;
+    overflow:visible; }
+  .cfg-cards{ width:100%; }
+  .cfgcard table{ display:block; max-width:100%; overflow-x:auto; }
+}
+@media (max-width:920px){
+  .side{ left:14px; width:88px !important; }
+  .main{ margin-left:118px !important; padding:16px; }
+  #panel-estudio{ left:118px; }
+}
+
+/* --- Alto: la barra lateral se compacta por escalones --- */
+@media (max-height:920px){
+  .side{ padding:14px 0 12px; }
+  .side > div:first-child{ width:42px; height:42px; }
+  .side > div:first-child svg{ width:30px; height:30px; }
+  .btn-tema-pc{ width:42px; height:42px; min-height:42px; margin-top:8px; }
+  .menu{ margin-top:12px; gap:4px; }
+  .mi-circ{ width:42px; height:42px; }
+  .menu .mi{ gap:1px; padding:0; }
+  .mi-nombre{ font-size:12px; line-height:1.1; }
+  #btn-estudio .mi-circ{ width:42px; height:42px; }
+  /* el almanaque encoge sus días antes de pedir scroll */
+  .c116-dia{ height:clamp(58px,calc((100dvh - 492px)/6),142px); }
+}
+@media (max-height:780px){
+  .side{ padding:12px 0 10px; }
+  .side > div:first-child{ width:36px; height:36px; }
+  .side > div:first-child svg{ width:26px; height:26px; }
+  .btn-tema-pc{ width:36px; height:36px; min-height:36px; margin-top:6px; }
+  .menu{ margin-top:10px; gap:3px; }
+  .mi-circ{ width:36px; height:36px; }
+  #btn-estudio .mi-circ{ width:36px; height:36px; }
+}
+@media (max-height:700px){
+  .side{ padding:10px 0 8px; overflow-y:auto; scrollbar-width:none; }
+  .side::-webkit-scrollbar{ display:none; }
+  .side > div:first-child{ width:32px; height:32px; }
+  .side > div:first-child svg{ width:23px; height:23px; }
+  .btn-tema-pc{ width:32px; height:32px; min-height:32px; margin-top:5px; }
+  .menu{ margin-top:8px; gap:2px; }
+  .mi-circ{ width:34px; height:34px; }
+  /* el nombre solo se ve en la vista activa, como maximizada;
+     en las demás deja de ocupar alto (la ayudita sigue al pasar
+     el ratón) */
+  .menu .mi:not(.active) .mi-nombre{ display:none; }
+  #btn-estudio .mi-circ{ width:32px; height:32px; }
+}
+</style>
 </head>
 <body>
   <div class="side">
@@ -7572,7 +7649,7 @@ function copiarDonacion(b) {
 // tocar «Buscar actualización» se pregunta a GitHub, y solo al repo
 // oficial por HTTPS. Nada se descarga ni se envía solo: descargar,
 // instalar y publicar el reporte los decide la persona.
-const VERSION_LICLICK = "1.20";
+const VERSION_LICLICK = "1.21";
 const CARA_LICLICK = "pc"; // "tel" o "pc"
 const REPO_LICLICK = "li8898/Liclick";
 const API_ULTIMA_RELEASE = "https://api.github.com/repos/" + REPO_LICLICK + "/releases/latest";
@@ -8334,8 +8411,9 @@ function vistaConfig() {
     '<p id="cfg-mant-resultado" style="font-size:14px;color:var(--suave);margin-top:12px"></p></div>';
   S_.usuarios = '<p style="font-size:15px;color:var(--tenue);line-height:1.6;margin-bottom:4px">Cada persona entra con su cuenta y ve solo lo que tú le permitas: qué apartados ve y qué puede hacer en cada uno — ver, crear, editar, borrar. Las cuentas se crean aquí, en tu PC; el teléfono recibe la lista al sincronizar y comprueba la contraseña sin conexión. Todo lo que haga cada uno queda firmado con su nombre en la Actividad, y la PC vuelve a comprobar los permisos cuando el teléfono sincroniza.</p>' +
     '<div id="usuarios-lista"><p style="font-size:14px;color:var(--suave)">Cargando…</p></div>';
-  S_.novedades = '<div style="font-size:17px;font-weight:600;color:var(--texto);margin-bottom:8px">Novedades de la versión 1.20</div>' +
+  S_.novedades = '<div style="font-size:17px;font-weight:600;color:var(--texto);margin-bottom:8px">Novedades de la versión 1.21</div>' +
     '<ul style="font-size:15px;color:var(--tenue);line-height:1.65;padding-left:19px">' +
+    "<li><b>Ventana pequeña igual que maximizada</b>: al abrir sin maximizar ya no se cortan cosas. La barra lateral se compacta según el alto de la ventana y Configuración se reordena según el ancho, para que todo se vea y se pueda tocar igual que a pantalla completa.</li>" +
     "<li><b>Actualización con aviso</b>: en Configuración hay un apartado nuevo, «Actualización». Al abrir la aplicación, si hay internet, comprueba sola en GitHub si hay una versión nueva y te avisa con un punto verde junto a «Actualización»; descargar e instalar, solo cuando tú toques, con su progreso y Cancelar. Puedes apagar el aviso con su interruptor.</li>" +
     "<li><b>Reportar un error</b>: apartado nuevo en Configuración para contar qué falló. La versión y tu aparato se ponen solos, sin datos de tus sesiones; se abre en GitHub ya escrito (con cuenta) o lo copias para pegarlo donde quieras. Nada se envía solo.</li>" +
     "<li><b>Donaciones</b>: LICLICK sigue siendo gratis. Si te sirve y quieres apoyar su desarrollo, en Configuración hay un apartado nuevo, «Donaciones», con un código QR y la dirección para enviar USDT por la red Tron (TRC-20), y un botón para copiarla. Todo lo demás sigue igual.</li>" +

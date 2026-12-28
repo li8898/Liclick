@@ -298,7 +298,7 @@ def main():
     try:
         import webview
         webview.create_window(servidor.APP_NAME, url, width=1240, height=820,
-                              min_size=(980, 640), js_api=PuenteCarpetas())
+                              min_size=(880, 560), js_api=PuenteCarpetas())
         threading.Thread(target=_fijar_icono_ventana, daemon=True).start()
         # v1.9.14: la ventana NO puede abrir en modo privado.
         # webview.start() trae private_mode=True de fábrica y con

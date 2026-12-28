@@ -10,7 +10,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-/** Liclick v1.20 — Cáscara WebView para Android. Creador: Liesky Vázquez.
+/** Liclick v1.21 — Cáscara WebView para Android. Creador: Liesky Vázquez.
  *  Muestra la misma cara del teléfono (un solo HTML en assets) que se usa
  *  en el iPhone. La cara habla con el servidor de la PC por Wi-Fi local
  *  (fetch a http://<ip-de-la-pc>:8935), igual que en el iPhone: por eso
@@ -21,7 +21,7 @@ import android.webkit.WebViewClient;
  *  aplicaciones del teléfono (v1.17) y cualquier otra navegación se
  *  bloquea. */
 public class MainActivity extends Activity {
-    public static final String VERSION_APP = "1.20";
+    public static final String VERSION_APP = "1.21";
     public static final String CREADOR = "Liesky Vázquez";
 
     private WebView web;
@@ -74,7 +74,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        web.loadUrl("file:///android_asset/Liclick-v1.20.html");
+        web.loadUrl("file:///android_asset/Liclick-v1.21.html");
     }
 
     /** El botón Atrás vuelve dentro de la cara si hay a dónde volver;
